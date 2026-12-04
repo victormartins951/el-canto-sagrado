@@ -1,6 +1,6 @@
 /* Checkout transparente Mercado Pago (Payment Brick), multi-país.
  * Uso na página:
- *   <section id="pagar" class="mp-checkout" data-product="canto-sagrado" data-thankyou="" hidden>
+ *   <section id="pagar" class="mp-checkout" data-api="https://SUA-API.vercel.app" data-product="canto-sagrado" data-thankyou="" hidden>
  *     <div id="paymentBrick_container"></div>
  *     <div id="statusScreenBrick_container"></div>
  *     <div id="mp-fallback"></div>
@@ -13,6 +13,8 @@
 
   var productId = section.getAttribute("data-product") || "canto-sagrado";
   var thankYouUrl = section.getAttribute("data-thankyou") || "";
+  // Endereço da API (servidor separado, pois o GitHub Pages não roda código de servidor)
+  var API = (section.getAttribute("data-api") || "").replace(/\/$/, "");
   var started = false;
   var cfg = null;
 
@@ -80,7 +82,7 @@
     var forced = new URLSearchParams(location.search).get("country");
     if (forced) qs += "&country=" + encodeURIComponent(forced);
 
-    fetch("/api/mp-config" + qs)
+    fetch(API + "/api/mp-config" + qs)
       .then(function (r) { return r.json(); })
       .then(function (data) {
         cfg = data;
@@ -116,7 +118,7 @@
         onReady: function () {},
         onError: function (e) { console.error("Payment Brick:", e); },
         onSubmit: function (param) {
-          return fetch("/api/process-payment", {
+          return fetch(API + "/api/process-payment", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

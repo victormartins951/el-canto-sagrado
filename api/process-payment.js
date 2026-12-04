@@ -3,8 +3,10 @@
 const { randomUUID } = require("crypto");
 const { MercadoPagoConfig, Payment } = require("mercadopago");
 const { getCountryConfig, getProduct } = require("./_lib/config");
+const { applyCors } = require("./_lib/cors");
 
 module.exports = async (req, res) => {
+  if (applyCors(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ error: "Método não permitido" });
 
   try {
@@ -17,7 +19,8 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: "Dados de pagamento incompletos" });
     }
 
-    const siteUrl = process.env.SITE_URL || `https://${req.headers.host}`;
+    // URL pública DESTA API (onde o webhook roda), não a do site no GitHub Pages
+    const apiUrl = process.env.API_URL || `https://${req.headers.host}`;
     const payment = new Payment(new MercadoPagoConfig({ accessToken: cfg.accessToken }));
 
     const result = await payment.create({
@@ -38,7 +41,7 @@ module.exports = async (req, res) => {
         external_reference: randomUUID(),
         metadata: { product_id: product.id, country: cfg.code },
         // ?country= diz ao webhook qual conta/credencial usar
-        notification_url: `${siteUrl}/api/webhook-mercadopago?country=${cfg.code}`,
+        notification_url: `${apiUrl}/api/webhook-mercadopago?country=${cfg.code}`,
         statement_descriptor: process.env.MP_STATEMENT_DESCRIPTOR || undefined,
       },
       // obrigatório: evita cobrança duplicada

@@ -1,8 +1,10 @@
 // GET /api/mp-config?product=canto-sagrado
 // Diz ao navegador se há Mercado Pago para o país do visitante, e com qual preço/chave.
 const { getCountryConfig, getProduct, detectCountry } = require("./_lib/config");
+const { applyCors } = require("./_lib/cors");
 
 module.exports = (req, res) => {
+  if (applyCors(req, res)) return;
   const country = detectCountry(req);
   const productId = (req.query && req.query.product) || "canto-sagrado";
   const cfg = getCountryConfig(country);

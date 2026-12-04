@@ -40,7 +40,7 @@
 
   <div class="status" id="status">Verificando configuração…</div>
 
-  <section id="pagar" class="mp-checkout" data-product="canto-sagrado" data-thankyou="" data-autoopen>
+  <section id="pagar" class="mp-checkout" data-api="https://SUA-API.vercel.app" data-product="canto-sagrado" data-thankyou="" data-autoopen>
     <div id="paymentBrick_container"></div>
     <div id="statusScreenBrick_container"></div>
     <div id="mp-fallback"></div>
@@ -67,8 +67,9 @@
       if (c === country || (!c && !country)) a.classList.add("active");
     });
 
+    var API = document.getElementById("pagar").getAttribute("data-api").replace(/\/$/, "");
     var qs = "?product=canto-sagrado" + (country ? "&country=" + encodeURIComponent(country) : "");
-    fetch("/api/mp-config" + qs)
+    fetch(API + "/api/mp-config" + qs)
       .then(function (r) { return r.json(); })
       .then(function (d) {
         var el = document.getElementById("status");
@@ -89,7 +90,7 @@
       })
       .catch(function () {
         document.getElementById("status").innerHTML =
-          '<span class="no">✖ /api/mp-config não respondeu.</span>\nA página precisa estar na Vercel (não funciona abrindo o arquivo direto).';
+          '<span class="no">✖ A API não respondeu.</span>\nConfira o data-api da seção #pagar (endereço da API) e o ALLOWED_ORIGINS na hospedagem da API.';
       });
   })();
 </script>
