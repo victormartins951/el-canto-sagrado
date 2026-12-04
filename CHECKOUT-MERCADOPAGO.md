@@ -55,7 +55,7 @@ Códigos: MX, CO, PE, CL, AR, UY.
 
 ## Webhook (em cada conta MP)
 
-URL: `https://SEU-ENDERECO.vercel.app/api/webhook-mercadopago?country=MX` (endereço da API, não do site)
+URL: `https://SUA-API.vercel.app/api/webhook-mercadopago?country=MX` (endereço da API, não do site)
 (troque o país conforme a conta), evento **Pagamentos**.
 
 
@@ -77,7 +77,7 @@ URL: `https://SEU-ENDERECO.vercel.app/api/webhook-mercadopago?country=MX` (ender
 
 1. No `index.html`, antes de `</main>`, cole:
    ```html
-   <section id="pagar" class="section mp-checkout" data-api="https://SEU-ENDERECO.vercel.app" data-product="canto-sagrado" data-thankyou="" hidden><div class="wrap"><div class="divider"></div><h2>Completa tu acceso</h2><p class="section-lead">Pago 100% seguro procesado por Mercado Pago.</p><div style="max-width:520px;margin:0 auto"><div id="paymentBrick_container"></div><div id="statusScreenBrick_container"></div><div id="mp-fallback"></div></div></div></section>
+   <section id="pagar" class="section mp-checkout" data-api="https://SUA-API.vercel.app" data-product="canto-sagrado" data-thankyou="" hidden><div class="wrap"><div class="divider"></div><h2>Completa tu acceso</h2><p class="section-lead">Pago 100% seguro procesado por Mercado Pago.</p><div style="max-width:520px;margin:0 auto"><div id="paymentBrick_container"></div><div id="statusScreenBrick_container"></div><div id="mp-fallback"></div></div></div></section>
    ```
 2. Antes de `</body>`, cole: `<script src="/assets/mp-checkout.js" defer></script>`
 3. No vturb, coloque `#pagar` como link do botão de compra.
