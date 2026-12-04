@@ -38,6 +38,12 @@
     if (location.hash === "#pagar") reveal();
   });
   if (location.hash === "#pagar") reveal();
+  // data-autoopen: checkout já aberto ao carregar (usado na página de teste)
+  if (section.hasAttribute("data-autoopen") && !started) {
+    section.hidden = false;
+    started = true;
+    start();
+  }
 
   function loadSdk() {
     return new Promise(function (resolve, reject) {
