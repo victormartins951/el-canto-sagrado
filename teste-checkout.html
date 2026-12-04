@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TESTE — Checkout Mercado Pago</title>
+<!-- Página só para teste: SEM pixel do Meta/Kwai, para não sujar os dados das campanhas. -->
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f5f7;color:#1d2330}
+  .wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+  .banner{background:#fff3cd;border:1px solid #f0d58a;border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+  h1{font-size:20px;margin:0 0 12px}
+  .countries{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .countries a{padding:8px 12px;border-radius:8px;background:#fff;border:1px solid #d5d9e0;color:#1d2330;text-decoration:none;font-weight:600;font-size:14px}
+  .countries a.active{background:#009ee3;border-color:#009ee3;color:#fff}
+  .status{background:#fff;border:1px solid #d5d9e0;border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:16px;white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace}
+  .ok{color:#0a7d33;font-weight:700}.no{color:#b42318;font-weight:700}
+  .cta{display:inline-block;background:#009ee3;color:#fff;padding:14px 20px;border-radius:10px;text-decoration:none;font-weight:700}
+  .action{text-align:center;margin-top:12px}
+  details{font-size:14px;margin-top:20px;background:#fff;border:1px solid #d5d9e0;border-radius:10px;padding:10px 14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner"><strong>Página de teste.</strong> Não está linkada no site. Use credenciais de <strong>teste</strong> na Vercel antes de testar com cartão.</div>
+
+  <h1>Checkout Mercado Pago — teste</h1>
+
+  <div class="countries" id="countries">
+    <a href="?country=MX">México</a>
+    <a href="?country=CO">Colombia</a>
+    <a href="?country=PE">Perú</a>
+    <a href="?country=CL">Chile</a>
+    <a href="?country=AR">Argentina</a>
+    <a href="?country=UY">Uruguay</a>
+    <a href="?country=BR">Outro (reserva)</a>
+    <a href="?">Meu país real</a>
+  </div>
+
+  <div class="status" id="status">Verificando configuração…</div>
+
+  <section id="pagar" class="mp-checkout" data-api="https://el-canto-sagrado-two.vercel.app" data-product="canto-sagrado" data-thankyou="" data-autoopen>
+    <div id="paymentBrick_container"></div>
+    <div id="statusScreenBrick_container"></div>
+    <div id="mp-fallback"></div>
+  </section>
+
+  <details>
+    <summary><strong>Dados para testar</strong></summary>
+    <p>Cartão de teste: use os números da documentação do Mercado Pago do país
+      (Developers &gt; Checkout Bricks &gt; Cartões de teste).</p>
+    <p>Nome do titular decide o resultado:<br>
+      <code>APRO</code> = aprovado · <code>OTHE</code> = recusado · <code>CONT</code> = pendente</p>
+    <p>OXXO / SPEI / Efecty em teste ficam como <em>pendente</em> e mostram o comprovante.</p>
+    <p>E-mail do comprador: use um e-mail de <strong>usuário de teste</strong>, diferente da sua conta.</p>
+  </details>
+</div>
+
+<script>
+  // Destaca o país selecionado e mostra o que a API respondeu
+  (function () {
+    var params = new URLSearchParams(location.search);
+    var country = params.get("country");
+    document.querySelectorAll("#countries a").forEach(function (a) {
+      var c = new URLSearchParams(a.getAttribute("href").slice(1)).get("country");
+      if (c === country || (!c && !country)) a.classList.add("active");
+    });
+
+    var API = document.getElementById("pagar").getAttribute("data-api").replace(/\/$/, "");
+    var qs = "?product=canto-sagrado" + (country ? "&country=" + encodeURIComponent(country) : "");
+    fetch(API + "/api/mp-config" + qs)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var el = document.getElementById("status");
+        if (d.enabled) {
+          var mode = String(d.publicKey || "").indexOf("TEST-") === 0
+            ? "TESTE"
+            : "APP_USR — produção (cobra de verdade!) ou credencial de usuário de teste";
+          el.innerHTML = '<span class="ok">✔ Mercado Pago ativo</span>\n' +
+            "País: " + d.country + "\nPreço: " + d.amount + " " + d.currency +
+            "\nCredencial: " + mode;
+        } else {
+          el.innerHTML = '<span class="no">✖ Sem conta MP para "' + (d.country || "?") + '"</span>\n' +
+            (d.fallbackUrl ? "Mostrando botão reserva: " + d.fallbackUrl
+                           : "FALLBACK_CHECKOUT_URL não configurado na Vercel.") +
+            "\nPara ativar: cadastre MP_PUBLIC_KEY_" + (d.country || "XX") +
+            " e MP_ACCESS_TOKEN_" + (d.country || "XX") + " e faça Redeploy.";
+        }
+      })
+      .catch(function () {
+        document.getElementById("status").innerHTML =
+          '<span class="no">✖ A API não respondeu.</span>\nConfira o data-api da seção #pagar (endereço da API) e o ALLOWED_ORIGINS na hospedagem da API.';
+      });
+  })();
+</script>
+<script src="/assets/mp-checkout.js" defer></script>
+</body>
+</html>
