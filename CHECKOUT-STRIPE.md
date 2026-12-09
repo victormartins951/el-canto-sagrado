@@ -23,8 +23,8 @@ Os preços ficam **só no servidor** (`api/_lib/config.js`). O navegador envia a
 | **Serviço de e-mail** (`RESEND_API_KEY`, `EMAIL_FROM`) | ⛔ **faltando** — sem ele a entrega fica bloqueada |
 | Nome/material real do order bump | ⛔ confirmar (hoje é provisório) |
 | Push da branch + preview na Vercel | ✅ publicado (preview, não produção) |
-| Variáveis na Vercel (Preview) | ✅ `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `SITE_URL` (teste) — falta `STRIPE_WEBHOOK_SECRET` |
-| Webhook no Dashboard Stripe | ⏳ após preview/produção |
+| Variáveis na Vercel (Preview) | ✅ `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `SITE_URL`, `STRIPE_WEBHOOK_SECRET` (teste) |
+| Webhook no Dashboard Stripe | ✅ teste (preview) criado e validado · ⏳ produção após aprovação |
 | Pagamentos reais | 🔒 bloqueados até aprovação (`ALLOW_LIVE_PAYMENTS=1` + chaves live) |
 | Botão na VSL em produção | 🔒 desativado (`ECS_ENABLED=false` no `index.html`) |
 
@@ -202,7 +202,7 @@ webhook do upsell entrega só o ritual · config não expõe segredo · chave li
 **Não testado em sandbox (coberto só por teste unitário):** entrega real por e-mail e o caminho "entregue →
 duplicado → já entregue" com a Stripe real — dependem de `PRODUCT_URL_*` e Resend, que ainda não existem.
 Recusa de cartão **no upsell** (a Stripe não tem cartão de teste que aprova a 1ª cobrança e recusa a 2ª).
-Webhook no preview: não testado (precisa de `STRIPE_WEBHOOK_SECRET` e do bypass da proteção de deploy).
+Webhook no preview: ver tabela abaixo (testado com bypass da proteção e `STRIPE_WEBHOOK_SECRET` em Preview).
 
 ### Preview na Vercel (09/12/2026, deploy do commit `1ca72f6`)
 Acesso pela proteção da Vercel com link temporário de compartilhamento.
@@ -215,6 +215,12 @@ Acesso pela proteção da Vercel com link temporário de compartilhamento.
 | Upsell 1 clique | ✅ botão bloqueado até marcar o consentimento; PaymentIntent 1700 `succeeded`, vinculado ao original (`upsell_payment_intent`) |
 | Página de obrigado | ✅ 3 produtos listados ("Llegará a tu correo" — materiais ainda não cadastrados) |
 | Purchase | ✅ retido em modo teste (console: 31,90 com eventID da sessão; 17,00 com eventID do upsell) |
+| Webhook assinado no preview (endpoint de teste `we_1UksJb…`, 5 eventos, URL com bypass) | ✅ chega à função e a assinatura é validada (`STRIPE_WEBHOOK_SECRET` de Preview) |
+| `payment_intent.succeeded` da compra principal | ✅ 200, `ignored_not_upsell` |
+| `checkout.session.completed` sem materiais/e-mail | ✅ **bloqueado** de propósito: 500 + log `BLOQUEIO DE ENTREGA`, PaymentIntent com `fulfillment_status=blocked` e motivo `material_ausente:PRODUCT_URL_MAIN;email_nao_configurado:RESEND_API_KEY/EMAIL_FROM`; a Stripe mantém o evento pendente para reenvio |
+
+O endpoint de teste usa a versão de API `2026-08-26.dahlia` da conta; funciona porque o webhook busca os
+objetos de novo pela API (SDK `endive`) em vez de confiar no formato do evento.
 
 Correção feita no preview: `assets/ecs.js` usava `credentials: "omit"`, o que impedia o cookie de acesso da
 Vercel de chegar à API no preview protegido. Agora usa `same-origin` (cookies só na mesma origem; chamadas
