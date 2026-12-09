@@ -12,7 +12,9 @@
 
   function api(path, opts) {
     opts = opts || {};
-    var init = { method: opts.method || "GET", headers: {}, credentials: "omit" };
+    // same-origin: na mesma origem (preview Vercel) envia o cookie de acesso da Vercel;
+    // em chamadas cross-origin (GitHub Pages -> API) nunca envia cookies.
+    var init = { method: opts.method || "GET", headers: {}, credentials: "same-origin" };
     if (opts.body !== undefined) {
       init.headers["Content-Type"] = "application/json";
       init.body = JSON.stringify(opts.body);
