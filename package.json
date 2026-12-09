@@ -3,7 +3,7 @@
   "private": true,
   "description": "Site estático + API de checkout Stripe (Vercel Functions)",
   "engines": {
-    "node": ">=20"
+    "node": "26.x"
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",

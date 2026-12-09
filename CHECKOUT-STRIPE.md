@@ -22,7 +22,7 @@ Os preços ficam **só no servidor** (`api/_lib/config.js`). O navegador envia a
 | **Materiais de entrega** (`PRODUCT_URL_MAIN/BUMP/UPSELL`) | ⛔ **faltando** — sem eles a entrega fica bloqueada |
 | **Serviço de e-mail** (`RESEND_API_KEY`, `EMAIL_FROM`) | ⛔ **faltando** — sem ele a entrega fica bloqueada |
 | Nome/material real do order bump | ⛔ confirmar (hoje é provisório) |
-| Push da branch + preview na Vercel | ⏳ aguarda `gh auth login` |
+| Push da branch + preview na Vercel | ✅ publicado (preview, não produção) |
 | Variáveis na Vercel (Preview) | ⏳ aguarda cadastro |
 | Webhook no Dashboard Stripe | ⏳ após preview/produção |
 | Pagamentos reais | 🔒 bloqueados até aprovação (`ALLOW_LIVE_PAYMENTS=1` + chaves live) |
@@ -114,8 +114,8 @@ o bloqueio é atômico entre requisições simultâneas e o rate limit vale entr
 ## Preview na Vercel
 
 O projeto Vercel `el-canto-sagrado` (time `car-custom`) já está ligado ao GitHub: cada push em
-`stripe-checkout` gera um **preview deploy** automaticamente. URL esperada da branch:
-`https://el-canto-sagrado-git-stripe-checkout-car-custom.vercel.app` (confirmar após o push).
+`stripe-checkout` gera um **preview deploy** automaticamente. URL fixa da branch (verificada em 09/12/2026, deploy `dpl_AwSJMBp48c9QuXJVBJZVNWXNmPAe`, build OK):
+`https://el-canto-sagrado-git-stripe-checkout-car-custom.vercel.app`. Sem variáveis cadastradas, `/api/config` responde `503 stripe_not_configured` (verificado).
 
 ⚠️ Os previews têm **Vercel Authentication** ligada (`ssoProtection: all_except_custom_domains`). Visitantes
 e a Stripe recebem tela de login. Para testar o webhook no preview: Settings → Deployment Protection →
