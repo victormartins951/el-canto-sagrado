@@ -23,7 +23,7 @@ Os preços ficam **só no servidor** (`api/_lib/config.js`). O navegador envia a
 | **Serviço de e-mail** (`RESEND_API_KEY`, `EMAIL_FROM`) | ⛔ **faltando** — sem ele a entrega fica bloqueada |
 | Nome/material real do order bump | ⛔ confirmar (hoje é provisório) |
 | Push da branch + preview na Vercel | ✅ publicado (preview, não produção) |
-| Variáveis na Vercel (Preview) | ⏳ aguarda cadastro |
+| Variáveis na Vercel (Preview) | ✅ `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `SITE_URL` (teste) — falta `STRIPE_WEBHOOK_SECRET` |
 | Webhook no Dashboard Stripe | ⏳ após preview/produção |
 | Pagamentos reais | 🔒 bloqueados até aprovação (`ALLOW_LIVE_PAYMENTS=1` + chaves live) |
 | Botão na VSL em produção | 🔒 desativado (`ECS_ENABLED=false` no `index.html`) |
@@ -115,7 +115,7 @@ o bloqueio é atômico entre requisições simultâneas e o rate limit vale entr
 
 O projeto Vercel `el-canto-sagrado` (time `car-custom`) já está ligado ao GitHub: cada push em
 `stripe-checkout` gera um **preview deploy** automaticamente. URL fixa da branch (verificada em 09/12/2026, deploy `dpl_AwSJMBp48c9QuXJVBJZVNWXNmPAe`, build OK):
-`https://el-canto-sagrado-git-stripe-checkout-car-custom.vercel.app`. Sem variáveis cadastradas, `/api/config` responde `503 stripe_not_configured` (verificado).
+`https://el-canto-sagrado-git-stripe-checkout-car-custom.vercel.app`. Com as chaves de teste cadastradas, `/api/config` responde 200 com `testMode: true` (verificado).
 
 ⚠️ Os previews têm **Vercel Authentication** ligada (`ssoProtection: all_except_custom_domains`). Visitantes
 e a Stripe recebem tela de login. Para testar o webhook no preview: Settings → Deployment Protection →
@@ -202,7 +202,24 @@ webhook do upsell entrega só o ritual · config não expõe segredo · chave li
 **Não testado em sandbox (coberto só por teste unitário):** entrega real por e-mail e o caminho "entregue →
 duplicado → já entregue" com a Stripe real — dependem de `PRODUCT_URL_*` e Resend, que ainda não existem.
 Recusa de cartão **no upsell** (a Stripe não tem cartão de teste que aprova a 1ª cobrança e recusa a 2ª).
-Testes no preview da Vercel: pendentes do push e da proteção de deploy.
+Webhook no preview: não testado (precisa de `STRIPE_WEBHOOK_SECRET` e do bypass da proteção de deploy).
+
+### Preview na Vercel (09/12/2026, deploy do commit `1ca72f6`)
+Acesso pela proteção da Vercel com link temporário de compartilhamento.
+
+| Cenário | Resultado verificado |
+|---|---|
+| Checkout carrega | ✅ Payment Element, faixa "MODO DE PRUEBA", total US$ 27,00 |
+| Bump marcar/desmarcar | ✅ 27,00 → 31,90 → 27,00 (sessão atualizada na Stripe) |
+| Compra principal + bump (4242) | ✅ PaymentIntent 3190 `succeeded`, `utm_source=preview_test` nos metadados, redireciona p/ oferta |
+| Upsell 1 clique | ✅ botão bloqueado até marcar o consentimento; PaymentIntent 1700 `succeeded`, vinculado ao original (`upsell_payment_intent`) |
+| Página de obrigado | ✅ 3 produtos listados ("Llegará a tu correo" — materiais ainda não cadastrados) |
+| Purchase | ✅ retido em modo teste (console: 31,90 com eventID da sessão; 17,00 com eventID do upsell) |
+
+Correção feita no preview: `assets/ecs.js` usava `credentials: "omit"`, o que impedia o cookie de acesso da
+Vercel de chegar à API no preview protegido. Agora usa `same-origin` (cookies só na mesma origem; chamadas
+cross-origin do GitHub Pages continuam sem cookies). O domínio de produção `el-canto-sagrado-two.vercel.app`
+responde sem login (verificado), então a API de produção não é afetada pela proteção.
 
 ### Correções feitas durante os testes
 - API `endive`: `payment_method_types` foi removido → Checkout Session usa `allowed_payment_method_types: ["card"]`
