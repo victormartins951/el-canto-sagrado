@@ -1,0 +1,179 @@
+/* Checkout transparente: Stripe Checkout Sessions (ui_mode "elements") + Payment Element. */
+(function () {
+  "use strict";
+  var $ = function (id) {
+    return document.getElementById(id);
+  };
+  var state = { cfg: null, sessionId: null, checkout: null, actions: null, bump: false, canConfirm: false, busy: false, totalText: "" };
+
+  function showError(msg) {
+    var el = $("error");
+    el.textContent = msg || "";
+    el.classList.toggle("show", Boolean(msg));
+  }
+
+  function setPay(text, enabled, loading) {
+    $("pay-label").innerHTML = (loading ? '<span class="loader"></span>' : "") + text;
+    $("pay").disabled = !enabled;
+  }
+
+  function refreshPay() {
+    if (state.busy) return;
+    var label = state.totalText ? "PAGAR " + state.totalText + " Y RECIBIR MI ACCESO" : "PAGAR Y RECIBIR MI ACCESO";
+    setPay(label, state.canConfirm && Boolean(state.actions));
+  }
+
+  function renderSummary() {
+    var p = state.cfg.products;
+    var lines = [{ n: p.main.name, a: p.main.amount }];
+    if (state.bump) lines.push({ n: p.bump.name, a: p.bump.amount });
+    $("summary-lines").innerHTML = "";
+    lines.forEach(function (l) {
+      var row = document.createElement("div");
+      row.className = "summary-item";
+      var a = document.createElement("span");
+      a.textContent = l.n;
+      var b = document.createElement("span");
+      b.textContent = ECS.money(l.a);
+      row.appendChild(a);
+      row.appendChild(b);
+      $("summary-lines").appendChild(row);
+    });
+    // Valor de referência; o total oficial vem da sessão Stripe (evento "change").
+    var est = lines.reduce(function (s, l) {
+      return s + l.a;
+    }, 0);
+    if (!state.totalText) $("total").textContent = ECS.money(est);
+  }
+
+  function validEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.length <= 254;
+  }
+
+  function onSessionChange(session) {
+    state.canConfirm = Boolean(session.canConfirm);
+    try {
+      state.totalText = session.total.total.amount;
+      $("total").textContent = state.totalText;
+    } catch (_) {}
+    refreshPay();
+  }
+
+  function toggleBump(e) {
+    var want = e.target.checked;
+    if (!state.actions || !state.sessionId) {
+      e.target.checked = state.bump;
+      return;
+    }
+    showError("");
+    $("bump-box").classList.add("busy");
+    state.busy = true;
+    setPay("Actualizando pedido…", false, true);
+    state.actions
+      .runServerUpdate(function () {
+        return ECS.api("/api/update-bump", { method: "POST", body: { sessionId: state.sessionId, bump: want } });
+      })
+      .then(function (r) {
+        if (r && r.type === "error") throw new Error((r.error && r.error.message) || "No pudimos actualizar tu pedido.");
+        state.bump = want;
+        state.totalText = "";
+        renderSummary();
+        try {
+          onSessionChange(state.actions.getSession());
+        } catch (_) {}
+      })
+      .catch(function (err) {
+        e.target.checked = state.bump;
+        showError(err.message || "No pudimos actualizar tu pedido. Inténtalo de nuevo.");
+      })
+      .then(function () {
+        state.busy = false;
+        $("bump-box").classList.remove("busy");
+        refreshPay();
+      });
+  }
+
+  function submit(e) {
+    e.preventDefault();
+    showError("");
+    var emailEl = $("email");
+    var email = emailEl.value.trim();
+    if (!validEmail(email)) {
+      emailEl.setAttribute("aria-invalid", "true");
+      emailEl.focus();
+      return showError("Ingresa un correo electrónico válido para recibir tu acceso.");
+    }
+    emailEl.removeAttribute("aria-invalid");
+    if (!state.actions) return;
+    state.busy = true;
+    setPay("Procesando pago…", false, true);
+    Promise.resolve(state.actions.updateEmail(email))
+      .then(function (r) {
+        if (r && r.type === "error") throw new Error(r.error.message);
+        return state.actions.confirm();
+      })
+      .then(function (r) {
+        // Sucesso: a Stripe redireciona para /oferta.html. Só voltamos aqui em caso de erro.
+        if (r && r.type === "error") throw new Error(r.error.message);
+      })
+      .catch(function (err) {
+        showError(err.message || "No pudimos procesar el pago. Revisa los datos de tu tarjeta.");
+        state.busy = false;
+        refreshPay();
+      });
+  }
+
+  function init() {
+    if (typeof Stripe !== "function") {
+      setPay("Pago no disponible", false);
+      return showError("No pudimos cargar el sistema de pago. Revisa tu conexión y recarga la página.");
+    }
+    var tracking = ECS.captureTracking();
+    ECS.api("/api/config")
+      .then(function (cfg) {
+        state.cfg = cfg;
+        $("test-banner").hidden = !cfg.testMode;
+        $("main-name").textContent = cfg.products.main.name;
+        $("bump-name").textContent = cfg.products.bump.name;
+        $("bump-price").textContent = "+ " + ECS.money(cfg.products.bump.amount);
+        $("bump").checked = false; // order bump sempre desmarcado por padrão
+        renderSummary();
+        if (!cfg.testMode || new URLSearchParams(location.search).get("pixel_test") === "1") {
+          if (typeof fbq === "function") fbq("track", "InitiateCheckout", { value: cfg.products.main.amount / 100, currency: "USD" });
+        }
+
+        var stripe = Stripe(cfg.publishableKey, { locale: "es" });
+        var secret = ECS.api("/api/checkout-session", { method: "POST", body: { bump: false, tracking: tracking } }).then(function (j) {
+          state.sessionId = j.sessionId;
+          return j.clientSecret;
+        });
+        var checkout = stripe.initCheckoutElementsSdk({
+          clientSecret: secret,
+          elementsOptions: {
+            appearance: {
+              theme: "night",
+              variables: { colorPrimary: "#e9c879", colorBackground: "#0a1a30", colorText: "#f7f2e9", colorDanger: "#ffb4a8", borderRadius: "10px", fontFamily: "DM Sans, system-ui, sans-serif" },
+            },
+          },
+        });
+        state.checkout = checkout;
+        checkout.on("change", onSessionChange);
+        checkout.createPaymentElement().mount("#payment-element");
+        return checkout.loadActions();
+      })
+      .then(function (res) {
+        if (!res || res.type === "error") throw new Error((res && res.error && res.error.message) || "No pudimos iniciar el pago.");
+        state.actions = res.actions;
+        onSessionChange(state.actions.getSession());
+      })
+      .catch(function (err) {
+        setPay("Pago no disponible", false);
+        showError(err.message || "No pudimos iniciar el pago. Recarga la página.");
+      });
+
+    $("bump").addEventListener("change", toggleBump);
+    $("checkout-form").addEventListener("submit", submit);
+  }
+
+  init();
+})();
