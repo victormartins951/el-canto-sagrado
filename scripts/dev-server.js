@@ -34,6 +34,10 @@ http
         return res.end("not found");
       }
       req.query = Object.fromEntries(u.searchParams.entries());
+      // recarrega o código da API a cada requisição (estado em memória é perdido, como num cold start)
+      if (process.env.DEV_HOT_RELOAD !== "0") {
+        for (const k of Object.keys(require.cache)) if (k.startsWith(path.join(root, "api"))) delete require.cache[k];
+      }
       try {
         await require(file)(req, res);
       } catch (e) {

@@ -74,7 +74,7 @@
             return stripe.handleNextAction({ clientSecret: r.clientSecret });
           })
           .then(function (res) {
-            if (res.error) throw new Error(res.error.message || "No se completó la verificación de tu banco.");
+            if (res.error) throw new Error("No se completó la verificación de tu banco, así que no se realizó el cargo adicional. Tu compra original no se ve afectada.");
             return ECS.api("/api/upsell?session_id=" + encodeURIComponent(sessionId) + "&payment_intent=" + encodeURIComponent(r.paymentIntentId));
           })
           .then(done);

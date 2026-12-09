@@ -80,6 +80,9 @@ test("cria sessão só com o produto principal e preço do servidor (ignora valo
   assert.equal(s._params.line_items.length, 1);
   assert.equal(s._params.payment_intent_data.setup_future_usage, "on_session");
   assert.equal(s._params.customer_creation, "always");
+  // API endive (2026-09-30+): payment_method_types foi removido das Checkout Sessions
+  assert.equal(s._params.payment_method_types, undefined);
+  assert.deepEqual(s._params.allowed_payment_method_types, ["card"]);
   assert.equal(s._params.return_url, `${ORIGIN}/oferta.html?session_id={CHECKOUT_SESSION_ID}`);
 });
 
@@ -270,7 +273,10 @@ test("upsell cobra US$17 no cartão salvo, cliente presente, com chave de idempo
   assert.equal(c[1].off_session, false);
   assert.equal(c[1].confirm, true);
   assert.equal(c[1].payment_method, "pm_card_visa_saved");
-  assert.equal(c[2].idempotencyKey, `upsell-${sid}`);
+  assert.equal(c[2].idempotencyKey, `upsell-v1-${sid}`);
+  assert.equal(JSON.stringify(c[1]).includes("_at"), false, "parâmetros do upsell devem ser determinísticos");
+  assert.equal(c[1].payment_method_types, undefined);
+  assert.deepEqual(c[1].automatic_payment_methods, { enabled: true, allow_redirects: "never" });
   assert.equal(fake.intents.get(pi.id).metadata.upsell_payment_intent, r.body.paymentIntentId);
   // segunda tentativa não cobra de novo
   const r2 = await call(upsell, { method: "POST", headers: { origin: ORIGIN }, body: { sessionId: sid, consent: true } });

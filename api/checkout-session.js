@@ -27,7 +27,9 @@ module.exports = handler(["POST"], async (req) => {
     mode: "payment",
     currency: CURRENCY,
     line_items: lineItemsFor({ bump }).map((p) => ({ price_data: priceData(p), quantity: 1 })),
-    payment_method_types: ["card"],
+    // API 2026-09-30+: payment_method_types foi substituído por allowed_payment_method_types.
+    // Só cartão (inclui Apple Pay/Google Pay), para permitir o upsell de 1 clique.
+    allowed_payment_method_types: ["card"],
     customer_creation: "always",
     // Guarda o cartão apenas para compras adicionais com o cliente PRESENTE e
     // consentimento explícito (oferta de 1 clique). A Stripe mostra o aviso de salvamento.

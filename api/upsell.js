@@ -67,7 +67,9 @@ async function post(req) {
         currency: CURRENCY,
         customer,
         payment_method: paymentMethod,
-        payment_method_types: ["card"],
+        // API endive: payment_method_types não é mais aceito. Sem redirecionamentos:
+        // o cartão salvo é cobrado aqui e o 3DS (se exigido) roda via stripe.handleNextAction.
+        automatic_payment_methods: { enabled: true, allow_redirects: "never" },
         confirm: true,
         off_session: false, // cliente presente: o banco pode pedir 3DS
         description: PRODUCTS.upsell.name,
@@ -77,11 +79,12 @@ async function post(req) {
           sku: PRODUCTS.upsell.id,
           original_session: session.id,
           original_payment_intent: pi.id,
-          consent_at: new Date().toISOString(),
+          consent: "checkbox_oferta",
           ...tracking,
         },
       },
-      { idempotencyKey: `upsell-${session.id}` },
+      // Parâmetros 100% determinísticos: um clique repetido devolve o MESMO pagamento.
+      { idempotencyKey: `upsell-v1-${session.id}` },
     );
   } catch (err) {
     if (err && err.type === "StripeCardError") {
@@ -93,7 +96,7 @@ async function post(req) {
     }
     throw err;
   }
-  await s.paymentIntents.update(pi.id, { metadata: { upsell_payment_intent: upsell.id } });
+  await s.paymentIntents.update(pi.id, { metadata: { upsell_payment_intent: upsell.id, upsell_consent_at: new Date().toISOString() } });
   return view(upsell);
 }
 

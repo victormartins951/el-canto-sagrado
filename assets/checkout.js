@@ -20,7 +20,21 @@
   function refreshPay() {
     if (state.busy) return;
     var label = state.totalText ? "PAGAR " + state.totalText + " Y RECIBIR MI ACCESO" : "PAGAR Y RECIBIR MI ACCESO";
-    setPay(label, state.canConfirm && Boolean(state.actions));
+    // canConfirm só fica true depois que o e-mail é enviado à sessão; a validação final
+    // dos campos do cartão acontece em actions.confirm(), que devolve o erro amigável.
+    setPay(label, Boolean(state.actions));
+  }
+
+  function syncEmail() {
+    var v = $("email").value.trim();
+    if (!state.actions || !validEmail(v) || v === state.sentEmail) return;
+    state.sentEmail = v;
+    Promise.resolve(state.actions.updateEmail(v)).then(function (r) {
+      if (r && r.type === "error") {
+        state.sentEmail = "";
+        showError(r.error.message);
+      }
+    });
   }
 
   function renderSummary() {
@@ -53,7 +67,8 @@
   function onSessionChange(session) {
     state.canConfirm = Boolean(session.canConfirm);
     try {
-      state.totalText = session.total.total.amount;
+      var t = session.total.total;
+      state.totalText = typeof t.minorUnitsAmount === "number" ? ECS.money(t.minorUnitsAmount) : t.amount;
       $("total").textContent = state.totalText;
     } catch (_) {}
     refreshPay();
@@ -172,6 +187,8 @@
       });
 
     $("bump").addEventListener("change", toggleBump);
+    $("email").addEventListener("change", syncEmail);
+    $("email").addEventListener("blur", syncEmail);
     $("checkout-form").addEventListener("submit", submit);
   }
 
