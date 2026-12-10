@@ -2,7 +2,7 @@
 // POST /api/checkout-session  { bump?: boolean, tracking?: {utm_*...} }
 // Cria a Checkout Session (ui_mode "elements") com preços definidos no servidor.
 const { handler, readJson, rateLimit, HttpError } = require("./_lib/http");
-const { lineItemsFor, priceData, allowedOrigins, selfUrl, CURRENCY } = require("./_lib/config");
+const { lineItemsFor, priceData, allowedOrigins, selfUrl, CURRENCY, adaptivePricingEnabled } = require("./_lib/config");
 const { sanitizeTracking } = require("./_lib/tracking");
 const { stripe } = require("./_lib/stripe");
 
@@ -28,8 +28,10 @@ module.exports = handler(["POST"], async (req) => {
     currency: CURRENCY,
     line_items: lineItemsFor({ bump }).map((p) => ({ price_data: priceData(p), quantity: 1 })),
     // API 2026-09-30+: payment_method_types foi substituído por allowed_payment_method_types.
-    // Só cartão (inclui Apple Pay/Google Pay), para permitir o upsell de 1 clique.
-    allowed_payment_method_types: ["card"],
+    // Cartão (inclui Apple Pay/Google Pay) e Link: todos reutilizáveis, o que mantém o upsell de 1 clique.
+    allowed_payment_method_types: ["card", "link"],
+    // Preço na moeda local do comprador (MX, CO, CL, CR…). Desligado por padrão: liga com ADAPTIVE_PRICING=1.
+    adaptive_pricing: { enabled: adaptivePricingEnabled() },
     customer_creation: "always",
     // Guarda o cartão apenas para compras adicionais com o cliente PRESENTE e
     // consentimento explícito (oferta de 1 clique). A Stripe mostra o aviso de salvamento.

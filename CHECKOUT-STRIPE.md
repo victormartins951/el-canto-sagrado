@@ -101,6 +101,14 @@ o bloqueio é atômico entre requisições simultâneas e o rate limit vale entr
 
 ---
 
+## Formas de pagamento e moeda local
+
+- O checkout aceita **cartão** (com Apple Pay e Google Pay) e **Link**. Todos guardam o meio de pagamento, então o upsell de 1 clique continua funcionando.
+- **Apple Pay** só aparece depois de cadastrar `elcantodesanmiguel.online` em Stripe → Configurações → Domínios de formas de pagamento.
+- **Moeda local (Adaptive Pricing)**: `ADAPTIVE_PRICING=1` mostra e cobra o pedido principal na moeda do comprador (México, Colômbia, Chile, Costa Rica…; a Argentina continua em USD). Antes, ative em Stripe → Configurações → Adaptive Pricing. A página mostra um seletor de moeda (exigido pela Stripe).
+  - O upsell de 1 clique continua cobrando em **USD**.
+- Recusa por moeda ("no admite esta divisa") mostra uma orientação em espanhol (outra tarjeta, Link/Google Pay/Apple Pay ou habilitar compras internacionais).
+
 ## Webhook (Stripe Dashboard → Desenvolvedores → Webhooks → Adicionar destino)
 
 - **URL:** `https://<domínio-da-API>/api/webhook`

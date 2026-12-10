@@ -6,6 +6,16 @@
   };
   var state = { cfg: null, sessionId: null, checkout: null, actions: null, bump: false, canConfirm: false, busy: false, totalText: "" };
 
+  // Traduz recusas comuns na América Latina para uma orientação clara.
+  function friendlyError(err, fallback) {
+    var code = (err && (err.declineCode || err.decline_code || err.code)) || "";
+    var msg = (err && err.message) || "";
+    if (code === "currency_not_supported" || /divisa|moneda|currency/i.test(msg)) {
+      return "Tu tarjeta no permite pagos en dólares (USD). Prueba con otra tarjeta, usa Link, Google Pay o Apple Pay, o habilita las compras internacionales en la app de tu banco.";
+    }
+    return msg || fallback;
+  }
+
   function showError(msg) {
     var el = $("error");
     el.textContent = msg || "";
@@ -60,6 +70,24 @@
     if (!state.totalText) $("total").textContent = ECS.money(est);
   }
 
+  // Com moeda local, as linhas do resumo mostram os valores convertidos pela Stripe.
+  function renderLocalLines(session) {
+    var items = session.lineItems || [];
+    if (!items.length) return;
+    $("summary-lines").innerHTML = "";
+    items.forEach(function (it) {
+      var row = document.createElement("div");
+      row.className = "summary-item";
+      var a = document.createElement("span");
+      a.textContent = it.name || "";
+      var b = document.createElement("span");
+      b.textContent = (it.total && it.total.amount) || "";
+      row.appendChild(a);
+      row.appendChild(b);
+      $("summary-lines").appendChild(row);
+    });
+  }
+
   function validEmail(v) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.length <= 254;
   }
@@ -68,8 +96,12 @@
     state.canConfirm = Boolean(session.canConfirm);
     try {
       var t = session.total.total;
-      state.totalText = typeof t.minorUnitsAmount === "number" ? ECS.money(t.minorUnitsAmount) : t.amount;
+      var cur = String(session.currency || "usd").toLowerCase();
+      state.local = cur !== "usd";
+      // Em USD usa o formato da página; em moeda local usa o valor já formatado pela Stripe.
+      state.totalText = !state.local && typeof t.minorUnitsAmount === "number" ? ECS.money(t.minorUnitsAmount) : t.amount;
       $("total").textContent = state.totalText;
+      if (state.local) renderLocalLines(session);
     } catch (_) {}
     refreshPay();
   }
@@ -129,10 +161,10 @@
       })
       .then(function (r) {
         // Sucesso: a Stripe redireciona para /oferta.html. Só voltamos aqui em caso de erro.
-        if (r && r.type === "error") throw new Error(r.error.message);
+        if (r && r.type === "error") throw r.error;
       })
       .catch(function (err) {
-        showError(err.message || "No pudimos procesar el pago. Revisa los datos de tu tarjeta.");
+        showError(friendlyError(err, "No pudimos procesar el pago. Revisa los datos de tu tarjeta."));
         state.busy = false;
         refreshPay();
       });
@@ -164,6 +196,7 @@
         });
         var checkout = stripe.initCheckoutElementsSdk({
           clientSecret: secret,
+          adaptivePricing: { allowed: Boolean(cfg.adaptivePricing) },
           elementsOptions: {
             appearance: {
               theme: "night",
@@ -173,6 +206,11 @@
         });
         state.checkout = checkout;
         checkout.on("change", onSessionChange);
+        if (cfg.adaptivePricing) {
+          // A Stripe exige o seletor de moeda quando o preço local está ligado.
+          $("currency-selector").hidden = false;
+          checkout.createCurrencySelectorElement().mount("#currency-selector");
+        }
         checkout.createPaymentElement().mount("#payment-element");
         return checkout.loadActions();
       })

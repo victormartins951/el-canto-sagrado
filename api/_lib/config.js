@@ -108,8 +108,14 @@ function isTestKey() {
   return env("STRIPE_SECRET_KEY").startsWith("sk_test_");
 }
 
+// Adaptive Pricing (moeda local). Só ligar depois de ativado no painel da Stripe.
+function adaptivePricingEnabled() {
+  return env("ADAPTIVE_PRICING") === "1";
+}
+
 module.exports = {
   CURRENCY,
+  adaptivePricingEnabled,
   PRODUCTS,
   UPSELL_WINDOW_SECONDS,
   env,

@@ -82,8 +82,22 @@ test("cria sessão só com o produto principal e preço do servidor (ignora valo
   assert.equal(s._params.customer_creation, "always");
   // API endive (2026-09-30+): payment_method_types foi removido das Checkout Sessions
   assert.equal(s._params.payment_method_types, undefined);
-  assert.deepEqual(s._params.allowed_payment_method_types, ["card"]);
+  assert.deepEqual(s._params.allowed_payment_method_types, ["card", "link"]);
+  assert.deepEqual(s._params.adaptive_pricing, { enabled: false });
   assert.equal(s._params.return_url, `${ORIGIN}/oferta.html?session_id={CHECKOUT_SESSION_ID}`);
+});
+
+test("ADAPTIVE_PRICING=1 liga a moeda local na sessão e avisa o navegador", async () => {
+  process.env.ADAPTIVE_PRICING = "1";
+  try {
+    const sid = await newSession({});
+    assert.deepEqual(fake.sessions.get(sid)._params.adaptive_pricing, { enabled: true });
+    const r = await call(require("../api/config"), { method: "GET", url: "/api/config", headers: { origin: ORIGIN } });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.adaptivePricing, true);
+  } finally {
+    delete process.env.ADAPTIVE_PRICING;
+  }
 });
 
 test("bump=true soma US$4,90 (total 31,90)", async () => {

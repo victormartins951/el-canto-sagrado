@@ -1,7 +1,7 @@
 "use strict";
 // GET /api/config — dados públicos para montar o checkout (chave publicável e catálogo).
 const { handler, rateLimit, HttpError } = require("./_lib/http");
-const { PRODUCTS, env } = require("./_lib/config");
+const { PRODUCTS, env, adaptivePricingEnabled } = require("./_lib/config");
 
 module.exports = handler(["GET"], async (req) => {
   await rateLimit(req, "config", 60, 60);
@@ -14,6 +14,7 @@ module.exports = handler(["GET"], async (req) => {
     publishableKey,
     testMode: publishableKey.startsWith("pk_test_"),
     currency: "usd",
+    adaptivePricing: adaptivePricingEnabled(),
     products: { main: view(PRODUCTS.main), bump: view(PRODUCTS.bump), upsell: view(PRODUCTS.upsell) },
   };
 });
