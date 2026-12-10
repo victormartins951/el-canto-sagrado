@@ -33,6 +33,7 @@ async function handleCheckoutSession(sessionObj, eventType) {
   const cd = session.customer_details || {};
   const r = await fulfill({
     kind: "checkout",
+    eventId: session.id, // mesmo eventID do Purchase do navegador
     paymentIntentId: piId,
     skus,
     email: cd.email,
@@ -61,6 +62,7 @@ async function handleUpsellIntent(piObj) {
   const cd = original.customer_details || {};
   const r = await fulfill({
     kind: "upsell",
+    eventId: pi.id, // mesmo eventID do Purchase do navegador
     paymentIntentId: pi.id,
     skus: [PRODUCTS.upsell.id],
     email: cd.email,

@@ -178,6 +178,13 @@ O site continua no GitHub Pages; a API roda na Vercel. Depois do merge em `main`
   | `Purchase` | Upsell confirmado | US$ 17 |
 
   Com chaves de teste (e nos previews), só envia com `?pixel_test=1`; sem isso, aparece no console.
+- **API de Conversões do Meta (servidor):** quando o pagamento é confirmado, o webhook envia a `Purchase` também
+  pelo servidor, com o **mesmo `event_id`** do navegador (id da sessão ou do PaymentIntent do upsell), e o Meta conta uma vez só.
+  Envia só `_fbp`/`_fbc` (cookies do pixel), valor, moeda e códigos dos produtos: **sem e-mail, telefone, nome ou IP**.
+  Variáveis (Vercel → Production): `META_PIXEL_IDS` (ex.: `1820495999257708,2293640131368245`), `META_CAPI_TOKEN`
+  (ou `META_CAPI_TOKEN_<pixel>` para um token por pixel) e, só para testar, `META_TEST_EVENT_CODE`.
+  Com chaves de teste da Stripe, só envia se `META_TEST_EVENT_CODE` estiver definido. Falha no Meta nunca bloqueia a entrega;
+  o resultado fica em `meta_capi_status` nos metadados do PaymentIntent.
 - Se o GTM (`GTM-PK56ZDPC`) também disparar eventos do Meta, desligue lá os mesmos eventos para não contar em dobro.
 - UTMify: o script da UTMify continua em todas as páginas; opcionalmente o webhook envia o pedido aprovado
   à API da UTMify (`UTMIFY_API_TOKEN`). Conferir o formato do payload com a documentação da UTMify antes de ativar.

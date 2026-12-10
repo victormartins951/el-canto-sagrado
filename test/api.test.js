@@ -221,6 +221,70 @@ test("DELIVERY_MODE=members: sem materiais nem e-mail, conclui sem enviar e-mail
   }
 });
 
+test("API de Conversões: Purchase pelo servidor com o mesmo eventID do navegador e sem dados pessoais", async () => {
+  const env = { DELIVERY_MODE: "members", META_PIXEL_IDS: "111111111, 222222222, abc", META_CAPI_TOKEN: "tok_unit", META_TEST_EVENT_CODE: "TEST123" };
+  Object.assign(process.env, env);
+  const sent = [];
+  const prev = global.fetch;
+  global.fetch = async (url, init) => {
+    if (String(url).startsWith("https://graph.facebook.com/")) {
+      sent.push({ url: String(url), body: JSON.parse(init.body) });
+      return { ok: true, status: 200, json: async () => ({ events_received: 1 }), text: async () => "" };
+    }
+    return prev(url, init);
+  };
+  try {
+    const sid = await newSession({ bump: true, tracking: { fbp: "fb.1.1700000000000.123", fbclid: "ABC" } });
+    const { pi } = fake.completeSession(sid);
+    const r = await sendWebhook("checkout.session.completed", { id: sid });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(sent.length, 2); // um envio por pixel válido
+    assert.match(sent[0].url, /\/111111111\/events$/);
+    assert.match(sent[1].url, /\/222222222\/events$/);
+    const b = sent[0].body;
+    assert.equal(b.test_event_code, "TEST123");
+    assert.equal(b.access_token, "tok_unit");
+    const ev = b.data[0];
+    assert.equal(ev.event_name, "Purchase");
+    assert.equal(ev.event_id, sid); // igual ao eventID do Purchase no navegador
+    assert.equal(ev.action_source, "website");
+    assert.equal(ev.custom_data.value, 31.9);
+    assert.deepEqual(ev.custom_data.content_ids.sort(), ["canto-sagrado", "devocional-7-dias"]);
+    assert.equal(ev.user_data.fbp, "fb.1.1700000000000.123");
+    assert.match(ev.user_data.fbc, /^fb\.1\.\d+\.ABC$/);
+    // nada de e-mail, telefone, nome ou IP
+    assert.deepEqual(Object.keys(ev.user_data).sort(), ["fbc", "fbp"]);
+    assert.doesNotMatch(JSON.stringify(b), /@/);
+    assert.equal(fake.intents.get(pi.id).metadata.meta_capi_status, "sent");
+
+    // webhook repetido não reenvia ao Meta
+    await sendWebhook("checkout.session.completed", { id: sid });
+    assert.equal(sent.length, 2);
+  } finally {
+    global.fetch = prev;
+    for (const k of Object.keys(env)) delete process.env[k];
+  }
+});
+
+test("API de Conversões: não envia em modo de teste sem código de teste, nem sem cookies do pixel", async () => {
+  const env = { DELIVERY_MODE: "members", META_PIXEL_IDS: "111111111", META_CAPI_TOKEN: "tok_unit" };
+  Object.assign(process.env, env);
+  try {
+    const sid = await newSession({ tracking: { fbp: "fb.1.1.2" } });
+    const { pi } = fake.completeSession(sid);
+    await sendWebhook("checkout.session.completed", { id: sid });
+    assert.equal(fake.intents.get(pi.id).metadata.meta_capi_status, "skipped_test");
+
+    process.env.META_TEST_EVENT_CODE = "TEST123";
+    const sid2 = await newSession({});
+    const r2 = fake.completeSession(sid2);
+    await sendWebhook("checkout.session.completed", { id: sid2 });
+    assert.equal(fake.intents.get(r2.pi.id).metadata.meta_capi_status, "skipped_no_ids");
+  } finally {
+    for (const k of [...Object.keys(env), "META_TEST_EVENT_CODE"]) delete process.env[k];
+  }
+});
+
 test("pagamento aprovado: entrega uma vez; webhook duplicado e evento irmão não reenviam", async () => {
   setDelivery(true);
   const sid = await newSession({ bump: true });

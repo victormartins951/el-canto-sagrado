@@ -5,6 +5,7 @@
 // o webhook responde 500 e a Stripe tenta de novo automaticamente por até 3 dias.
 
 const { env, PRODUCTS, productBySku } = require("./config");
+const { sendMetaPurchase } = require("./meta");
 const store = require("./store");
 const { stripe } = require("./stripe");
 
@@ -188,12 +189,13 @@ async function fulfill(order) {
     }
 
     const utmify = await sendUtmify(order);
+    const meta = await sendMetaPurchase(order);
     const at = new Date().toISOString();
     await stripe().paymentIntents.update(pi, {
-      metadata: { fulfilled_at: at, fulfillment_status: deliveryByMembers() ? "delivered_by_members" : "delivered", fulfillment_blocked_reason: "", utmify_status: utmify },
+      metadata: { fulfilled_at: at, fulfillment_status: deliveryByMembers() ? "delivered_by_members" : "delivered", fulfillment_blocked_reason: "", utmify_status: utmify, meta_capi_status: meta },
     });
     await store.set(doneKey, at);
-    console.log("[fulfill] entregue", pi, order.kind, order.skus.join(","), "utmify:", utmify);
+    console.log("[fulfill] entregue", pi, order.kind, order.skus.join(","), "utmify:", utmify, "meta:", meta);
     return { status: "delivered" };
   } finally {
     await store.del(lockKey);
