@@ -6,6 +6,7 @@
   };
   var sessionId = ECS.qs("session_id");
   var stripePromise = null;
+  var state = {};
 
   function thanks(extra) {
     var u = "/gracias.html?session_id=" + encodeURIComponent(sessionId) + (extra || "");
@@ -59,7 +60,16 @@
     throw new Error(r.error || "Tu banco no aprobó el pago adicional. Tu compra original no se ve afectada.");
   }
 
+  function upsellData() {
+    var p = state.upsellProduct || {};
+    return { value: (p.amount || 0) / 100, currency: "USD", content_ids: p.sku ? [p.sku] : [], content_type: "product" };
+  }
+
   function accept() {
+    if (!state.upsellTracked) {
+      state.upsellTracked = true;
+      ECS.track("AddToCart", upsellData(), state.livemode);
+    }
     if (!$("consent").checked) return showError("Marca la casilla para autorizar el cargo adicional.");
     showError("");
     $("accept").disabled = true;
@@ -99,6 +109,9 @@
       $("upsell-price2").textContent = ECS.money(s.upsell.product.amount);
       $("loading").hidden = true;
       $("content").hidden = false;
+      state.upsellProduct = s.upsell.product;
+      state.livemode = s.livemode;
+      ECS.track("ViewContent", upsellData(), s.livemode);
       getStripe(); // pré-carrega para o caso de 3DS
     })
     .catch(function (err) {

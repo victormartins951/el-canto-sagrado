@@ -59,4 +59,10 @@ kwaiq.page();
    No modo de teste (?checkout=stripe), ?ecs_delay=0 mostra o botão na hora. */
 (function(){var ECS_ENABLED=true,ECS_DELAY=3000;var qs=new URLSearchParams(location.search);if(!ECS_ENABLED&&qs.get('checkout')!=='stripe')return;if(!ECS_ENABLED&&/^\d+$/.test(qs.get('ecs_delay')||''))ECS_DELAY=+qs.get('ecs_delay');var box=document.getElementById('ecs-cta'),a=document.getElementById('ecs-cta-link');if(!box||!a)return;var u=new URL('/checkout.html',location.href);qs.forEach(function(v,k){if(k!=='checkout'&&k!=='ecs_delay')u.searchParams.set(k,v)});a.href=u.pathname+u.search;if(!ECS_DELAY){box.style.display='block';return}var p=document.querySelector('vturb-smartplayer');if(p)p.addEventListener('player:ready',function(){p.displayHiddenElements(ECS_DELAY,['#ecs-cta'],{persist:true})});})();
 </script>
+<script>
+/* Meta Pixel: ViewContent quando o botão de compra aparece (quem chegou ao pitch da VSL).
+   Uma vez por visita. Em previews (*.vercel.app / localhost) só envia com ?pixel_test=1.
+   Sem dados pessoais: só valor, moeda e o código do produto. */
+(function(){var box=document.getElementById('ecs-cta');if(!box)return;var h=location.hostname,test=/\.vercel\.app$/.test(h)||h==='localhost'||h==='127.0.0.1';if(test&&new URLSearchParams(location.search).get('pixel_test')!=='1')return;var sent=false;function check(){if(sent||getComputedStyle(box).display==='none')return;sent=true;if(obs)obs.disconnect();if(typeof fbq==='function')fbq('track','ViewContent',{value:27,currency:'USD',content_ids:['canto-sagrado'],content_type:'product'});}var obs=new MutationObserver(check);obs.observe(box,{attributes:true,attributeFilter:['style','class','hidden']});check();})();
+</script>
 </body></html>

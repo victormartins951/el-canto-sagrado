@@ -124,6 +124,13 @@
         if (r && r.type === "error") throw new Error((r.error && r.error.message) || "No pudimos actualizar tu pedido.");
         state.bump = want;
         state.totalText = "";
+        if (want) {
+          ECS.track(
+            "AddToCart",
+            { value: state.cfg.products.bump.amount / 100, currency: "USD", content_ids: [state.cfg.products.bump.sku], content_type: "product" },
+            !state.cfg.testMode
+          );
+        }
         renderSummary();
         try {
           onSessionChange(state.actions.getSession());
@@ -152,6 +159,17 @@
     }
     emailEl.removeAttribute("aria-invalid");
     if (!state.actions) return;
+    if (!state.paymentInfoSent) {
+      // Uma vez por visita: o comprador tentou pagar (o Purchase só vem com o pagamento confirmado).
+      state.paymentInfoSent = true;
+      var p = state.cfg.products;
+      var ids = [p.main.sku].concat(state.bump ? [p.bump.sku] : []);
+      ECS.track(
+        "AddPaymentInfo",
+        { value: (p.main.amount + (state.bump ? p.bump.amount : 0)) / 100, currency: "USD", content_ids: ids, content_type: "product", num_items: ids.length },
+        !state.cfg.testMode
+      );
+    }
     state.busy = true;
     setPay("Procesando pago…", false, true);
     Promise.resolve(state.actions.updateEmail(email))
@@ -185,9 +203,11 @@
         $("bump-price").textContent = "+ " + ECS.money(cfg.products.bump.amount);
         $("bump").checked = false; // order bump sempre desmarcado por padrão
         renderSummary();
-        if (!cfg.testMode || new URLSearchParams(location.search).get("pixel_test") === "1") {
-          if (typeof fbq === "function") fbq("track", "InitiateCheckout", { value: cfg.products.main.amount / 100, currency: "USD" });
-        }
+        ECS.track(
+          "InitiateCheckout",
+          { value: cfg.products.main.amount / 100, currency: "USD", content_ids: [cfg.products.main.sku], content_type: "product", num_items: 1 },
+          !cfg.testMode
+        );
 
         var stripe = Stripe(cfg.publishableKey, { locale: "es" });
         var secret = ECS.api("/api/checkout-session", { method: "POST", body: { bump: false, tracking: tracking, testLocation: cfg.testMode ? (new URLSearchParams(location.search).get("test_location") || "").toUpperCase() || undefined : undefined } }).then(function (j) {

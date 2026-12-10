@@ -95,6 +95,18 @@
     return new URLSearchParams(w.location.search).get("pixel_test") === "1";
   }
 
+  // Evento padrão do Meta Pixel. Em modo de teste (Stripe test) só envia com ?pixel_test=1.
+  // Nunca envia e-mail ou outros dados pessoais: só valor, moeda e o código do produto.
+  function track(name, data, livemode) {
+    if (livemode === false && !pixelTestEnabled()) {
+      console.info("[ecs] " + name + " (modo teste, não enviado):", data);
+      return false;
+    }
+    if (typeof w.fbq !== "function") return false;
+    w.fbq("track", name, data);
+    return true;
+  }
+
   // Dispara Purchase UMA vez por pedido, apenas com dados confirmados pelo servidor.
   // Em modo de teste (Stripe test), só dispara com ?pixel_test=1 para não sujar as campanhas.
   function firePurchaseOnce(p, livemode) {
@@ -138,5 +150,5 @@
     return new URLSearchParams(w.location.search).get(name) || "";
   }
 
-  w.ECS = { api: api, captureTracking: captureTracking, withTracking: withTracking, firePurchaseOnce: firePurchaseOnce, money: money, qs: qs };
+  w.ECS = { api: api, captureTracking: captureTracking, withTracking: withTracking, firePurchaseOnce: firePurchaseOnce, track: track, money: money, qs: qs };
 })(window, document);

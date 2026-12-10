@@ -163,7 +163,22 @@ O site continua no GitHub Pages; a API roda na Vercel. Depois do merge em `main`
   `eventID` = id da sessão (compra principal) ou do PaymentIntent (upsell) + trava em `localStorage` → sem duplicidade.
 - **Modo teste:** com chaves `pk_test_`, o Purchase **não** é enviado (aparece no console), para não sujar
   as campanhas. Para testar o pixel de verdade, adicione `?pixel_test=1`.
-- `InitiateCheckout` dispara ao abrir o checkout (somente com chaves live ou `?pixel_test=1`).
+- **Eventos do Meta Pixel no funil** (os dois pixels da página; sem e-mail nem outros dados pessoais, só valor, moeda e código do produto):
+
+  | Evento | Quando | Valor |
+  |---|---|---|
+  | `PageView` | Todas as páginas | — |
+  | `ViewContent` | O botão de compra aparece na VSL (50 min) | US$ 27 (canto-sagrado) |
+  | `InitiateCheckout` | Abre o checkout | US$ 27 |
+  | `AddToCart` | Marca o bump | US$ 4,90 (devocional-7-dias) |
+  | `AddPaymentInfo` | Clica em pagar (1 vez por visita) | Total do pedido |
+  | `Purchase` | Pagamento confirmado pelo servidor | Total pago |
+  | `ViewContent` | Vê a oferta de upsell | US$ 17 (ritual-21-dias) |
+  | `AddToCart` | Clica para aceitar o upsell | US$ 17 |
+  | `Purchase` | Upsell confirmado | US$ 17 |
+
+  Com chaves de teste (e nos previews), só envia com `?pixel_test=1`; sem isso, aparece no console.
+- Se o GTM (`GTM-PK56ZDPC`) também disparar eventos do Meta, desligue lá os mesmos eventos para não contar em dobro.
 - UTMify: o script da UTMify continua em todas as páginas; opcionalmente o webhook envia o pedido aprovado
   à API da UTMify (`UTMIFY_API_TOKEN`). Conferir o formato do payload com a documentação da UTMify antes de ativar.
 
