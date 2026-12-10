@@ -31,14 +31,20 @@ function deliveryLinks(skus) {
   });
 }
 
+// DELIVERY_MODE=members: a área de membros (membros.elcantodesanmiguel.online) libera o acesso e envia
+// o e-mail a partir do mesmo pagamento. Aqui não se envia e-mail de entrega, para o cliente não receber dois.
+function deliveryByMembers() {
+  return env("DELIVERY_MODE") === "members";
+}
+
 function readiness(skus) {
   const reasons = [];
   for (const sku of skus) {
     const p = productBySku(sku);
     if (!p) reasons.push(`produto_desconhecido:${sku}`);
-    else if (!deliveryUrlFor(sku)) reasons.push(`material_ausente:${p.deliveryEnv}`);
+    else if (!deliveryByMembers() && !deliveryUrlFor(sku)) reasons.push(`material_ausente:${p.deliveryEnv}`);
   }
-  if (!env("RESEND_API_KEY") || !env("EMAIL_FROM")) reasons.push("email_nao_configurado:RESEND_API_KEY/EMAIL_FROM");
+  if (!deliveryByMembers() && (!env("RESEND_API_KEY") || !env("EMAIL_FROM"))) reasons.push("email_nao_configurado:RESEND_API_KEY/EMAIL_FROM");
   return reasons;
 }
 
@@ -176,13 +182,15 @@ async function fulfill(order) {
       throw new DeliveryBlockedError(reasons);
     }
 
-    const links = deliveryLinks(order.skus);
-    await sendEmail({ to: order.email, name: order.name, links, orderRef: order.orderRef || pi, idempotencyKey: `fulfill-${pi}` });
+    if (!deliveryByMembers()) {
+      const links = deliveryLinks(order.skus);
+      await sendEmail({ to: order.email, name: order.name, links, orderRef: order.orderRef || pi, idempotencyKey: `fulfill-${pi}` });
+    }
 
     const utmify = await sendUtmify(order);
     const at = new Date().toISOString();
     await stripe().paymentIntents.update(pi, {
-      metadata: { fulfilled_at: at, fulfillment_status: "delivered", fulfillment_blocked_reason: "", utmify_status: utmify },
+      metadata: { fulfilled_at: at, fulfillment_status: deliveryByMembers() ? "delivered_by_members" : "delivered", fulfillment_blocked_reason: "", utmify_status: utmify },
     });
     await store.set(doneKey, at);
     console.log("[fulfill] entregue", pi, order.kind, order.skus.join(","), "utmify:", utmify);

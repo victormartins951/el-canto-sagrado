@@ -13,9 +13,8 @@ const PRODUCTS = {
     deliveryEnv: "PRODUCT_URL_MAIN",
   },
   bump: {
-    id: "oracion-proteccion-familiar",
-    // Nome provisório: confirme o nome/material real do order bump antes de publicar.
-    name: "Oración de Protección Familiar (complemento digital)",
+    id: "devocional-7-dias",
+    name: "Devocional 7 Días de Fe y Prosperidad",
     description: "Complemento opcional",
     amount: 490, // US$ 4,90
     deliveryEnv: "PRODUCT_URL_BUMP",

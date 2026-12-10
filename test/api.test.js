@@ -177,6 +177,21 @@ test("sem materiais/serviço de e-mail: entrega BLOQUEADA (500), nada enviado, m
   assert.match(fake.intents.get(pi.id).metadata.fulfillment_blocked_reason, /PRODUCT_URL_MAIN/);
 });
 
+test("DELIVERY_MODE=members: sem materiais nem e-mail, conclui sem enviar e-mail (a área de membros entrega)", async () => {
+  process.env.DELIVERY_MODE = "members";
+  try {
+    const sid = await newSession({ bump: true });
+    const { pi } = fake.completeSession(sid);
+    const r = await sendWebhook("checkout.session.completed", { id: sid });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.result, "delivered");
+    assert.equal(emails.length, 0);
+    assert.equal(fake.intents.get(pi.id).metadata.fulfillment_status, "delivered_by_members");
+  } finally {
+    delete process.env.DELIVERY_MODE;
+  }
+});
+
 test("pagamento aprovado: entrega uma vez; webhook duplicado e evento irmão não reenviam", async () => {
   setDelivery(true);
   const sid = await newSession({ bump: true });

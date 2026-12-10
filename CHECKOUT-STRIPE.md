@@ -7,7 +7,7 @@ Idioma espanhol, moeda USD, pagamentos únicos.
 | Produto | Preço | Onde |
 |---|---|---|
 | El Canto Sagrado de San Miguel Arcángel | US$ 27,00 | checkout |
-| Order bump (nome provisório: *Oración de Protección Familiar*) | US$ 4,90 | checkout, **desmarcado por padrão** |
+| Order bump: *Devocional 7 Días de Fe y Prosperidad* (sku `devocional-7-dias`) | US$ 4,90 | checkout, **desmarcado por padrão** |
 | El Ritual de 21 Días de Fe y Abundancia (upsell) | US$ 17,00 | `oferta.html`, 1 clique com consentimento |
 
 Os preços ficam **só no servidor** (`api/_lib/config.js`). O navegador envia apenas `bump: true/false`.
@@ -123,6 +123,13 @@ e a Stripe recebem tela de login. Para testar o webhook no preview: Settings →
 `https://<preview>/api/webhook?x-vercel-protection-bypass=<segredo>` como URL do webhook de teste.
 É uma configuração de segurança do projeto — decisão do responsável pela conta.
 
+## Entrega pela área de membros
+
+Com `DELIVERY_MODE=members` (Production), o webhook deste site **não** envia e-mail de entrega: a área de membros
+(membros.elcantodesanmiguel.online) recebe o mesmo pagamento pelo seu próprio webhook, libera o acesso pelo `sku` e envia o e-mail.
+Aqui continuam só a conferência do valor, a UTMify e a marca `fulfillment_status=delivered_by_members` no PaymentIntent.
+Nesse modo `PRODUCT_URL_*`, `RESEND_API_KEY` e `EMAIL_FROM` não são necessários.
+
 ## Produção (somente após aprovação)
 
 O site continua no GitHub Pages; a API roda na Vercel. Depois do merge em `main`:
@@ -130,7 +137,7 @@ O site continua no GitHub Pages; a API roda na Vercel. Depois do merge em `main`
 2. Em `checkout.html`, `oferta.html` e `gracias.html`, preencher
    `<meta name="ecs-api-base" content="https://el-canto-sagrado-two.vercel.app">` (o GitHub Pages não roda a API).
 3. Criar o webhook de produção (live) apontando para a API.
-4. No `index.html`, trocar `ECS_ENABLED=false` → `true` e ajustar `ECS_DELAY` (segundos do pitch na VSL;
+4. No `index.html`, trocar `ECS_ENABLED=false` → `true` (`ECS_DELAY=3000` = 50 minutos, igual ao `pitchTime` do player) (segundos do pitch na VSL;
    usa `displayHiddenElements` do VTurb). Se preferir o botão nativo do VTurb, apontar o link dele para
    `https://elcantodesanmiguel.online/checkout.html` no painel VTurb.
 5. Fazer uma compra real de baixo valor e reembolsar.
