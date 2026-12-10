@@ -53,10 +53,10 @@ kwaiq.page();
 <script>document.getElementById('year').textContent=new Date().getFullYear();</script><script type="text/javascript">var s=document.createElement("script");s.src="https://scripts.converteai.net/ea8a1376-9d41-413a-88db-25f936076175/players/6b16a2197ba8d10b87da9407/v4/player.js";s.async=true;document.head.appendChild(s);</script>
 <script>
 /* Botão do checkout Stripe sob a VSL.
-   DESATIVADO em produção até a aprovação dos testes (ECS_ENABLED=false): nada muda para o visitante.
+   ATIVO (aprovado em 10/12/2026). ECS_ENABLED=false esconde o botão de novo.
    Para testar sem ativar: abra a página com ?checkout=stripe
    ECS_DELAY = segundos de vídeo assistido até o botão aparecer (3000 = 50 minutos da VSL; 0 = imediato).
    No modo de teste (?checkout=stripe), ?ecs_delay=0 mostra o botão na hora. */
-(function(){var ECS_ENABLED=false,ECS_DELAY=3000;var qs=new URLSearchParams(location.search);if(!ECS_ENABLED&&qs.get('checkout')!=='stripe')return;if(!ECS_ENABLED&&/^\d+$/.test(qs.get('ecs_delay')||''))ECS_DELAY=+qs.get('ecs_delay');var box=document.getElementById('ecs-cta'),a=document.getElementById('ecs-cta-link');if(!box||!a)return;var u=new URL('/checkout.html',location.href);qs.forEach(function(v,k){if(k!=='checkout'&&k!=='ecs_delay')u.searchParams.set(k,v)});a.href=u.pathname+u.search;if(!ECS_DELAY){box.style.display='block';return}var p=document.querySelector('vturb-smartplayer');if(p)p.addEventListener('player:ready',function(){p.displayHiddenElements(ECS_DELAY,['#ecs-cta'],{persist:true})});})();
+(function(){var ECS_ENABLED=true,ECS_DELAY=3000;var qs=new URLSearchParams(location.search);if(!ECS_ENABLED&&qs.get('checkout')!=='stripe')return;if(!ECS_ENABLED&&/^\d+$/.test(qs.get('ecs_delay')||''))ECS_DELAY=+qs.get('ecs_delay');var box=document.getElementById('ecs-cta'),a=document.getElementById('ecs-cta-link');if(!box||!a)return;var u=new URL('/checkout.html',location.href);qs.forEach(function(v,k){if(k!=='checkout'&&k!=='ecs_delay')u.searchParams.set(k,v)});a.href=u.pathname+u.search;if(!ECS_DELAY){box.style.display='block';return}var p=document.querySelector('vturb-smartplayer');if(p)p.addEventListener('player:ready',function(){p.displayHiddenElements(ECS_DELAY,['#ecs-cta'],{persist:true})});})();
 </script>
 </body></html>

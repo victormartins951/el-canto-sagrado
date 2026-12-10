@@ -6,6 +6,9 @@
   var KWAI_PIXEL = "325858794473310";
 
   function apiBase() {
+    // Previews da Vercel e o servidor local usam a API da própria origem; o site no GitHub Pages usa a da meta.
+    var h = w.location.hostname;
+    if (/\.vercel\.app$/.test(h) || h === "localhost" || h === "127.0.0.1") return "";
     var m = d.querySelector('meta[name="ecs-api-base"]');
     return ((m && m.content) || "").replace(/\/+$/, "");
   }
