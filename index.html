@@ -55,7 +55,8 @@ kwaiq.page();
 /* Botão do checkout Stripe sob a VSL.
    DESATIVADO em produção até a aprovação dos testes (ECS_ENABLED=false): nada muda para o visitante.
    Para testar sem ativar: abra a página com ?checkout=stripe
-   ECS_DELAY = segundos até o botão aparecer (mesmo momento do pitch na VSL; 0 = imediato). */
-(function(){var ECS_ENABLED=false,ECS_DELAY=0;var qs=new URLSearchParams(location.search);if(!ECS_ENABLED&&qs.get('checkout')!=='stripe')return;var box=document.getElementById('ecs-cta'),a=document.getElementById('ecs-cta-link');if(!box||!a)return;var u=new URL('/checkout.html',location.href);qs.forEach(function(v,k){if(k!=='checkout')u.searchParams.set(k,v)});a.href=u.pathname+u.search;if(!ECS_DELAY){box.style.display='block';return}var p=document.querySelector('vturb-smartplayer');if(p)p.addEventListener('player:ready',function(){p.displayHiddenElements(ECS_DELAY,['#ecs-cta'],{persist:true})});})();
+   ECS_DELAY = segundos de vídeo assistido até o botão aparecer (3000 = 50 minutos da VSL; 0 = imediato).
+   No modo de teste (?checkout=stripe), ?ecs_delay=0 mostra o botão na hora. */
+(function(){var ECS_ENABLED=false,ECS_DELAY=3000;var qs=new URLSearchParams(location.search);if(!ECS_ENABLED&&qs.get('checkout')!=='stripe')return;if(!ECS_ENABLED&&/^\d+$/.test(qs.get('ecs_delay')||''))ECS_DELAY=+qs.get('ecs_delay');var box=document.getElementById('ecs-cta'),a=document.getElementById('ecs-cta-link');if(!box||!a)return;var u=new URL('/checkout.html',location.href);qs.forEach(function(v,k){if(k!=='checkout'&&k!=='ecs_delay')u.searchParams.set(k,v)});a.href=u.pathname+u.search;if(!ECS_DELAY){box.style.display='block';return}var p=document.querySelector('vturb-smartplayer');if(p)p.addEventListener('player:ready',function(){p.displayHiddenElements(ECS_DELAY,['#ecs-cta'],{persist:true})});})();
 </script>
 </body></html>
