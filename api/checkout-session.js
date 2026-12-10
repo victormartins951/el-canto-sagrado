@@ -2,7 +2,7 @@
 // POST /api/checkout-session  { bump?: boolean, tracking?: {utm_*...} }
 // Cria a Checkout Session (ui_mode "elements") com preços definidos no servidor.
 const { handler, readJson, rateLimit, HttpError } = require("./_lib/http");
-const { lineItemsFor, priceData, allowedOrigins, selfUrl, CURRENCY, adaptivePricingEnabled } = require("./_lib/config");
+const { lineItemsFor, priceData, allowedOrigins, selfUrl, CURRENCY, adaptivePricingEnabled, isTestKey } = require("./_lib/config");
 const { sanitizeTracking } = require("./_lib/tracking");
 const { stripe } = require("./_lib/stripe");
 
@@ -21,6 +21,10 @@ module.exports = handler(["POST"], async (req) => {
   // Qualquer campo de preço/valor enviado pelo navegador é ignorado de propósito.
   const bump = body.bump === true;
   const tracking = sanitizeTracking(body.tracking);
+  // Só com chave de teste: simula o país do comprador para testar a moeda local
+  // (e-mail "+location_XX" documentado pela Stripe). Ignorado em produção.
+  const testLocation =
+    isTestKey() && typeof body.testLocation === "string" && /^[A-Z]{2}$/.test(body.testLocation) ? body.testLocation : null;
 
   const session = await stripe().checkout.sessions.create({
     ui_mode: "elements",
@@ -33,6 +37,7 @@ module.exports = handler(["POST"], async (req) => {
     // Preço na moeda local do comprador (MX, CO, CL, CR…). Desligado por padrão: liga com ADAPTIVE_PRICING=1.
     adaptive_pricing: { enabled: adaptivePricingEnabled() },
     customer_creation: "always",
+    ...(testLocation ? { customer_email: `teste+location_${testLocation}@example.com` } : {}),
     // Guarda o cartão apenas para compras adicionais com o cliente PRESENTE e
     // consentimento explícito (oferta de 1 clique). A Stripe mostra o aviso de salvamento.
     payment_intent_data: {

@@ -100,6 +100,21 @@ test("ADAPTIVE_PRICING=1 liga a moeda local na sessão e avisa o navegador", asy
   }
 });
 
+test("testLocation só simula o país com chave de teste", async () => {
+  const sid = await newSession({ testLocation: "MX" });
+  assert.equal(fake.sessions.get(sid)._params.customer_email, "teste+location_MX@example.com");
+  const sid2 = await newSession({ testLocation: "mx; drop" });
+  assert.equal(fake.sessions.get(sid2)._params.customer_email, undefined);
+  const old = process.env.STRIPE_SECRET_KEY;
+  process.env.STRIPE_SECRET_KEY = "sk_live_fake";
+  try {
+    const sid3 = await newSession({ testLocation: "MX" });
+    assert.equal(fake.sessions.get(sid3)._params.customer_email, undefined);
+  } finally {
+    process.env.STRIPE_SECRET_KEY = old;
+  }
+});
+
 test("bump=true soma US$4,90 (total 31,90)", async () => {
   const sid = await newSession({ bump: true });
   assert.equal(fake.sessions.get(sid).amount_total, 3190);

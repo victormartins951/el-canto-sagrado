@@ -190,7 +190,7 @@
         }
 
         var stripe = Stripe(cfg.publishableKey, { locale: "es" });
-        var secret = ECS.api("/api/checkout-session", { method: "POST", body: { bump: false, tracking: tracking } }).then(function (j) {
+        var secret = ECS.api("/api/checkout-session", { method: "POST", body: { bump: false, tracking: tracking, testLocation: cfg.testMode ? (new URLSearchParams(location.search).get("test_location") || "").toUpperCase() || undefined : undefined } }).then(function (j) {
           state.sessionId = j.sessionId;
           return j.clientSecret;
         });
