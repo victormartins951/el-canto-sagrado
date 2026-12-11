@@ -13,6 +13,14 @@
     if (code === "currency_not_supported" || /divisa|moneda|currency/i.test(msg)) {
       return "Tu tarjeta no permite pagos en dólares (USD). Prueba con otra tarjeta, usa Link, Google Pay o Apple Pay, o habilita las compras internacionales en la app de tu banco.";
     }
+    // O banco pediu confirmação (3D Secure) e ela não foi concluída ou falhou.
+    if (
+      code === "payment_intent_authentication_failure" ||
+      code === "authentication_required" ||
+      /autentica|authenticat|3d secure/i.test(msg)
+    ) {
+      return "Tu banco pidió confirmar el pago y no se completó. Abre la app de tu banco o revisa el SMS e inténtalo de nuevo, o usa otra tarjeta.";
+    }
     return msg || fallback;
   }
 
