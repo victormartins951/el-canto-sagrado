@@ -21,6 +21,25 @@
     ) {
       return "Tu banco pidió confirmar el pago y no se completó. Abre la app de tu banco o revisa el SMS e inténtalo de nuevo, o usa otra tarjeta.";
     }
+    // Recusas do banco do cliente (ou bloqueio preventivo): orientação clara em espanhol.
+    var BANK = {
+      insufficient_funds: "Tu tarjeta no tiene saldo o límite suficiente para este pago. Prueba con otra tarjeta o inténtalo más tarde.",
+      transaction_not_allowed: "Tu tarjeta no está habilitada para este tipo de compra. Habilita las compras internacionales y por internet en la app de tu banco, o usa otra tarjeta.",
+      card_not_supported: "Tu tarjeta no está habilitada para este tipo de compra. Habilita las compras internacionales y por internet en la app de tu banco, o usa otra tarjeta.",
+      do_not_honor: "Tu banco rechazó el pago. Habilita las compras internacionales en la app de tu banco o llama a tu banco para autorizarlo, o usa otra tarjeta.",
+      generic_decline: "Tu banco rechazó el pago. Habilita las compras internacionales en la app de tu banco o llama a tu banco para autorizarlo, o usa otra tarjeta.",
+      card_declined: "Tu banco rechazó el pago. Habilita las compras internacionales en la app de tu banco o llama a tu banco para autorizarlo, o usa otra tarjeta.",
+      card_velocity_exceeded: "Tu tarjeta superó el límite de compras permitido por tu banco. Prueba con otra tarjeta o inténtalo más tarde.",
+      expired_card: "Tu tarjeta está vencida. Usa otra tarjeta.",
+      incorrect_cvc: "El código de seguridad (CVC) no es correcto. Revísalo e inténtalo de nuevo.",
+      invalid_cvc: "El código de seguridad (CVC) no es correcto. Revísalo e inténtalo de nuevo.",
+      incorrect_number: "El número de la tarjeta no es correcto. Revísalo e inténtalo de nuevo.",
+      invalid_expiry_month: "La fecha de vencimiento no es correcta. Revísala e inténtalo de nuevo.",
+      invalid_expiry_year: "La fecha de vencimiento no es correcta. Revísala e inténtalo de nuevo.",
+    };
+    var decline = (err && (err.declineCode || err.decline_code)) || "";
+    if (BANK[decline]) return BANK[decline];
+    if (BANK[code]) return BANK[code];
     return msg || fallback;
   }
 
