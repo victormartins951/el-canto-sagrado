@@ -15,6 +15,9 @@
 @media(max-width:620px){.benefits{grid-template-columns:1fr}}
 .ds-buttons{margin:18px 0 6px;text-align:center}
 .ds-buttons:empty{display:none}
+.ds-yes{display:block;width:100%;max-width:520px;margin:0 auto;padding:18px 20px;border-radius:14px;background:var(--gold);color:#1a1405;font-weight:800;font-size:18px;text-decoration:none;text-align:center;box-shadow:0 8px 24px #e9c87933}
+.ds-yes:hover{filter:brightness(1.05)}
+.ds-no{display:inline-block;margin-top:14px;color:var(--muted);font-size:14px;text-decoration:underline}
 </style>
 <!-- Meta Pixel Code -->
 <script>
@@ -80,8 +83,12 @@ kwaiq.page();
     <!-- ===== BOTÕES DE UPSELL DA DIGISTORE24 =====
          Cole aqui, dentro da div abaixo, o código do botão de upsell
          gerado no painel da Digistore24 (botão "Sim" e link "Não"). -->
-    <div id="ds-upsell" class="ds-buttons"></div>
+    <div id="ds-upsell" class="ds-buttons">
+      <a class="ds-yes" id="ds-yes" href="https://www.checkout-ds24.com/answer/yes?template=light">SÍ, QUIERO AÑADIR EL RITUAL · US$ 17</a>
+      <a class="ds-no" href="https://www.checkout-ds24.com/answer/no">No, gracias. Continuar sin esta guía.</a>
+    </div>
     <!-- ===== FIM DOS BOTÕES DA DIGISTORE24 ===== -->
+    <script src="https://www.digistore24-scripts.com/service/digistore.js"></script><script>digistoreUpsell()</script>
 
     <div class="note"><strong>Tu compra original está segura.</strong> Esta oferta es opcional. Si decides no añadirla, conservarás tu acceso al producto que ya compraste.</div>
   </section>
@@ -93,6 +100,17 @@ kwaiq.page();
   if (location.hostname !== "elcantodesanmiguel.online" && !/[?&]pixel_test=1/.test(location.search)) return;
   try { if (sessionStorage.getItem("ds_vc_upsell")) return; sessionStorage.setItem("ds_vc_upsell", "1"); } catch (_) {}
   if (typeof window.fbq === "function") window.fbq("track", "ViewContent", { value: 17, currency: "USD", content_ids: ["ritual-21-dias"], content_type: "product" });
+})();
+</script>
+<script>
+// AddToCart ao clicar em "Sí" (só no domínio oficial). Sem dados pessoais.
+(function () {
+  var b = document.getElementById("ds-yes");
+  if (!b) return;
+  b.addEventListener("click", function () {
+    if (location.hostname !== "elcantodesanmiguel.online" && !/[?&]pixel_test=1/.test(location.search)) return;
+    if (typeof window.fbq === "function") window.fbq("track", "AddToCart", { value: 17, currency: "USD", content_ids: ["ritual-21-dias"], content_type: "product" });
+  });
 })();
 </script>
 </body></html>
