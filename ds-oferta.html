@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07162b"><meta name="robots" content="noindex,nofollow">
 <title>Una invitación especial | El Canto Sagrado</title>
+<!-- Digistore24: script do upsell (adiciona o ID da sessão; precisa ficar no head) -->
+<script src="https://www.digistore24-scripts.com/service/digistore.js"></script><script>digistoreUpsell()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/checkout.css">
 <style>
@@ -80,15 +82,11 @@ kwaiq.page();
     </div>
     <div class="price"><small>PRECIO DE ESTA GUÍA COMPLEMENTARIA</small><strong>US$ 17,00</strong><div class="muted" style="font-size:13px">Pago único · sin volver a ingresar tu tarjeta</div></div>
 
-    <!-- ===== BOTÕES DE UPSELL DA DIGISTORE24 =====
-         Cole aqui, dentro da div abaixo, o código do botão de upsell
-         gerado no painel da Digistore24 (botão "Sim" e link "Não"). -->
+    <!-- ===== BOTÃO OFICIAL DE UPSELL DA DIGISTORE24 (1 clique) ===== -->
     <div id="ds-upsell" class="ds-buttons">
-      <a class="ds-yes" id="ds-yes" href="https://www.checkout-ds24.com/answer/yes?template=light">SÍ, QUIERO AÑADIR EL RITUAL · US$ 17</a>
-      <a class="ds-no" href="https://www.checkout-ds24.com/answer/no">No, gracias. Continuar sin esta guía.</a>
+      <digistore-upsell-button template="light"></digistore-upsell-button>
     </div>
-    <!-- ===== FIM DOS BOTÕES DA DIGISTORE24 ===== -->
-    <script src="https://www.digistore24-scripts.com/service/digistore.js"></script><script>digistoreUpsell()</script>
+    <!-- ===== FIM DO BOTÃO DA DIGISTORE24 ===== -->
 
     <div class="note"><strong>Tu compra original está segura.</strong> Esta oferta es opcional. Si decides no añadirla, conservarás tu acceso al producto que ya compraste.</div>
   </section>
@@ -100,17 +98,6 @@ kwaiq.page();
   if (location.hostname !== "elcantodesanmiguel.online" && !/[?&]pixel_test=1/.test(location.search)) return;
   try { if (sessionStorage.getItem("ds_vc_upsell")) return; sessionStorage.setItem("ds_vc_upsell", "1"); } catch (_) {}
   if (typeof window.fbq === "function") window.fbq("track", "ViewContent", { value: 17, currency: "USD", content_ids: ["ritual-21-dias"], content_type: "product" });
-})();
-</script>
-<script>
-// AddToCart ao clicar em "Sí" (só no domínio oficial). Sem dados pessoais.
-(function () {
-  var b = document.getElementById("ds-yes");
-  if (!b) return;
-  b.addEventListener("click", function () {
-    if (location.hostname !== "elcantodesanmiguel.online" && !/[?&]pixel_test=1/.test(location.search)) return;
-    if (typeof window.fbq === "function") window.fbq("track", "AddToCart", { value: 17, currency: "USD", content_ids: ["ritual-21-dias"], content_type: "product" });
-  });
 })();
 </script>
 <style>/* o selo tem fundo branco: sem isto o texto herda a cor clara da página */.ds24b-container,.ds24b-container a,.ds24b-container span{color:#2f485c}</style>
