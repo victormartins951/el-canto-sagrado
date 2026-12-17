@@ -115,6 +115,34 @@
     });
   }
 
+  // Preço do Devocional na moeda escolhida pela Stripe (moeda local).
+  // Se já está no pedido, usa o valor da Stripe; senão estima pela taxa do produto principal.
+  function renderBumpPrice(session, cur) {
+    var p = state.cfg.products;
+    var usd = "+ " + ECS.money(p.bump.amount);
+    if (!state.local) { $("bump-price").textContent = usd; return; }
+    try {
+      var items = session.lineItems || [];
+      var bumpItem = null, mainItem = null;
+      items.forEach(function (it) {
+        if (it.name === p.bump.name) bumpItem = it;
+        else if (it.name === p.main.name) mainItem = it;
+      });
+      if (bumpItem && bumpItem.total && bumpItem.total.amount) {
+        $("bump-price").textContent = "+ " + bumpItem.total.amount;
+        return;
+      }
+      var mainMinor = mainItem && mainItem.total && mainItem.total.minorUnitsAmount;
+      if (typeof mainMinor !== "number") { $("bump-price").textContent = usd; return; }
+      var fmt = new Intl.NumberFormat("es", { style: "currency", currency: cur.toUpperCase() });
+      var digits = fmt.resolvedOptions().maximumFractionDigits;
+      var minor = Math.round((mainMinor * p.bump.amount) / p.main.amount);
+      $("bump-price").textContent = "+ ≈ " + fmt.format(minor / Math.pow(10, digits));
+    } catch (_) {
+      $("bump-price").textContent = usd;
+    }
+  }
+
   function validEmail(v) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.length <= 254;
   }
@@ -129,6 +157,7 @@
       state.totalText = !state.local && typeof t.minorUnitsAmount === "number" ? ECS.money(t.minorUnitsAmount) : t.amount;
       $("total").textContent = state.totalText;
       if (state.local) renderLocalLines(session);
+      renderBumpPrice(session, cur);
     } catch (_) {}
     refreshPay();
   }
