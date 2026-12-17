@@ -80,6 +80,11 @@ kwaiq.page();
         <div id="error" class="error" role="alert"></div>
         <button id="pay" class="btn" type="submit" disabled style="margin-top:16px"><span id="pay-label">Cargando…</span></button>
       </form>
+      <div class="alt-pay" style="margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);text-align:center">
+        <p style="margin:0 0 10px;font-size:.95rem">¿No tienes tarjeta? Paga en efectivo o transferencia en tu país:<br><strong>OXXO · SPEI · Nequi · PIX y más</strong></p>
+        <a id="xpag-link" class="btn" href="https://xpag.global/pay/dGP7PJuC" rel="noopener" style="display:block;background:transparent;border:1px solid currentColor;text-decoration:none">PAGAR CON EFECTIVO O TRANSFERENCIA</a>
+        <p style="margin:8px 0 0;font-size:.8rem;opacity:.75">Te llevaremos a XPag, nuestro procesador de pagos para América Latina.</p>
+      </div>
     </section>
 
     <aside class="card summary" aria-labelledby="sum-title">
@@ -100,4 +105,11 @@ kwaiq.page();
 <script src="https://js.stripe.com/endive/stripe.js"></script>
 <script src="/assets/ecs.js"></script>
 <script src="/assets/checkout.js"></script>
+<script>
+// Leva as UTMs salvas da visita (mesmas da Stripe) para o checkout secundário da XPag.
+(function () {
+  var a = document.getElementById("xpag-link");
+  if (a && window.ECS && ECS.withTracking) { try { a.href = ECS.withTracking(a.href); } catch (_) {} }
+})();
+</script>
 </body></html>
