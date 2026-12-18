@@ -84,6 +84,9 @@ kwaiq.page();
         <p style="margin:0 0 10px;font-size:.95rem">¿Estás en México y no tienes tarjeta? Paga en efectivo o transferencia:<br><strong>OXXO · SPEI</strong></p>
         <a id="xpag-link" class="btn" href="https://membros.elcantodesanmiguel.online/pagar" rel="noopener" style="display:block;background:transparent;color:#e9c46a;border:1px solid #e9c46a;box-shadow:none;text-decoration:none">PAGAR CON OXXO O SPEI</a>
         <p style="margin:8px 0 0;font-size:.8rem;opacity:.75">Pago en pesos mexicanos, procesado por XPag. El acceso llega a tu correo al confirmarse el pago.</p>
+        <p style="margin:16px 0 10px;font-size:.95rem">¿Estás en otro país de Latinoamérica? Más formas de pago locales:</p>
+        <a id="xpag-latam" class="btn" href="https://xpag.global/pay/dGP7PJuC" rel="noopener" style="display:block;background:transparent;color:#e9c46a;border:1px solid #e9c46a;box-shadow:none;text-decoration:none">OTROS MÉTODOS DE PAGO</a>
+        <p style="margin:8px 0 0;font-size:.8rem;opacity:.75">Procesado por XPag. Tras confirmar el pago, recibirás el acceso en tu correo en hasta 24 horas.</p>
       </div>
     </section>
 
@@ -108,6 +111,8 @@ kwaiq.page();
 <script>
 // Leva as UTMs salvas da visita (mesmas da Stripe) para o checkout secundário da XPag.
 (function () {
+  var b = document.getElementById("xpag-latam");
+  if (b && window.ECS && ECS.withTracking) { try { b.href = ECS.withTracking(b.href); } catch (_) {} }
   var a = document.getElementById("xpag-link");
   if (a && window.ECS && ECS.withTracking) { try { a.href = ECS.withTracking(a.href); } catch (_) {} }
 })();
