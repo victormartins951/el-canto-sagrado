@@ -5,6 +5,8 @@ const { handler, readJson, rateLimit, HttpError } = require("./_lib/http");
 const { lineItemsFor, priceData, allowedOrigins, selfUrl, CURRENCY, adaptivePricingEnabled, isTestKey } = require("./_lib/config");
 const { sanitizeTracking } = require("./_lib/tracking");
 const { stripe } = require("./_lib/stripe");
+const { sendMetaInitiateCheckout } = require("./_lib/meta");
+const crypto = require("crypto");
 
 function returnBase(req) {
   const origin = req.headers.origin;
@@ -26,11 +28,23 @@ module.exports = handler(["POST"], async (req) => {
   const testLocation =
     isTestKey() && typeof body.testLocation === "string" && /^[A-Z]{2}$/.test(body.testLocation) ? body.testLocation : null;
 
+  const items = lineItemsFor({ bump });
+  // InitiateCheckout também pelo servidor (API de Conversões), em paralelo com a Stripe.
+  // O navegador dispara o pixel com o mesmo eventId e o Meta conta um só.
+  const icEventId = "ic_" + crypto.randomUUID();
+  const metaIc = sendMetaInitiateCheckout({
+    eventId: icEventId,
+    livemode: !isTestKey(),
+    amount: items.reduce((n, p) => n + p.amount, 0),
+    skus: items.map((p) => p.id),
+    tracking,
+  });
+
   const session = await stripe().checkout.sessions.create({
     ui_mode: "elements",
     mode: "payment",
     currency: CURRENCY,
-    line_items: lineItemsFor({ bump }).map((p) => ({ price_data: priceData(p), quantity: 1 })),
+    line_items: items.map((p) => ({ price_data: priceData(p), quantity: 1 })),
     // API 2026-09-30+: payment_method_types foi substituído por allowed_payment_method_types.
     // Cartão (inclui Apple Pay/Google Pay) e Link: todos reutilizáveis, o que mantém o upsell de 1 clique.
     allowed_payment_method_types: ["card", "link"],
@@ -50,5 +64,7 @@ module.exports = handler(["POST"], async (req) => {
     expires_at: Math.floor(Date.now() / 1000) + 60 * 60 * 2,
   });
 
-  return { clientSecret: session.client_secret, sessionId: session.id };
+  const icStatus = await metaIc;
+  if (icStatus !== "sent" && icStatus !== "skipped_no_ids") console.info("[meta] InitiateCheckout", icStatus);
+  return { clientSecret: session.client_secret, sessionId: session.id, icEventId };
 });

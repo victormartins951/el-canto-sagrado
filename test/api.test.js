@@ -228,7 +228,8 @@ test("API de Conversões: Purchase pelo servidor com o mesmo eventID do navegado
   const prev = global.fetch;
   global.fetch = async (url, init) => {
     if (String(url).startsWith("https://graph.facebook.com/")) {
-      sent.push({ url: String(url), body: JSON.parse(init.body) });
+      const b = JSON.parse(init.body);
+      if (b.data[0].event_name === "Purchase") sent.push({ url: String(url), body: b });
       return { ok: true, status: 200, json: async () => ({ events_received: 1 }), text: async () => "" };
     }
     return prev(url, init);
@@ -260,6 +261,51 @@ test("API de Conversões: Purchase pelo servidor com o mesmo eventID do navegado
     // webhook repetido não reenvia ao Meta
     await sendWebhook("checkout.session.completed", { id: sid });
     assert.equal(sent.length, 2);
+  } finally {
+    global.fetch = prev;
+    for (const k of Object.keys(env)) delete process.env[k];
+  }
+});
+
+test("API de Conversões: InitiateCheckout pelo servidor com o mesmo eventId devolvido ao navegador", async () => {
+  const env = { META_PIXEL_IDS: "111111111", META_CAPI_TOKEN: "tok_unit", META_TEST_EVENT_CODE: "TEST123" };
+  Object.assign(process.env, env);
+  const sent = [];
+  const prev = global.fetch;
+  global.fetch = async (url, init) => {
+    if (String(url).startsWith("https://graph.facebook.com/")) {
+      sent.push(JSON.parse(init.body));
+      return { ok: true, status: 200, json: async () => ({}), text: async () => "" };
+    }
+    return prev(url, init);
+  };
+  try {
+    const r = await call(createSession, { method: "POST", body: { tracking: { fbp: "fb.1.1700000000000.123", fbclid: "ABC" } } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.match(r.body.icEventId, /^ic_[0-9a-f-]{36}$/);
+    assert.equal(sent.length, 1);
+    const ev = sent[0].data[0];
+    assert.equal(ev.event_name, "InitiateCheckout");
+    assert.equal(ev.event_id, r.body.icEventId);
+    assert.match(ev.event_source_url, /\/checkout\.html$/);
+    assert.equal(ev.custom_data.value, 27);
+    assert.deepEqual(ev.custom_data.content_ids, ["canto-sagrado"]);
+    assert.deepEqual(Object.keys(ev.user_data).sort(), ["fbc", "fbp"]);
+    assert.doesNotMatch(JSON.stringify(sent[0]), /@/);
+
+    // sem cookies do pixel: não envia, e o checkout continua funcionando
+    const r2 = await call(createSession, { method: "POST", body: {} });
+    assert.equal(r2.status, 200);
+    assert.equal(sent.length, 1);
+
+    // Meta fora do ar: o checkout continua funcionando
+    global.fetch = async (url, init) => {
+      if (String(url).startsWith("https://graph.facebook.com/")) throw new Error("down");
+      return prev(url, init);
+    };
+    const r3 = await call(createSession, { method: "POST", body: { tracking: { fbp: "fb.1.1700000000000.123" } } });
+    assert.equal(r3.status, 200);
+    assert.ok(r3.body.clientSecret);
   } finally {
     global.fetch = prev;
     for (const k of Object.keys(env)) delete process.env[k];

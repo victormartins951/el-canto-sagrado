@@ -42,34 +42,72 @@ function purchaseEvent(order) {
   };
 }
 
-// Falha aqui nunca bloqueia a entrega: só registra o motivo.
-async function sendMetaPurchase(order) {
+// InitiateCheckout pelo servidor, com o MESMO event_id do pixel no navegador
+// ("ic_" + id aleatório gerado pelo servidor). Mesmos dados mínimos da Purchase.
+function initiateCheckoutEvent(p) {
+  const t = p.tracking || {};
+  const now = Math.floor(Date.now() / 1000);
+  const fbc = t.fbc || (t.fbclid ? `fb.1.${now * 1000}.${t.fbclid}` : "");
+  const userData = {};
+  if (t.fbp) userData.fbp = t.fbp;
+  if (fbc) userData.fbc = fbc;
+  return {
+    event_name: "InitiateCheckout",
+    event_time: now,
+    event_id: p.eventId,
+    action_source: "website",
+    event_source_url: `${siteUrl()}/checkout.html`,
+    user_data: userData,
+    custom_data: {
+      value: p.amount / 100,
+      currency: "USD",
+      content_ids: p.skus,
+      content_type: "product",
+      num_items: p.skus.length,
+    },
+  };
+}
+
+// Envia um evento a todos os pixels configurados. Nunca lança erro: só devolve o resultado.
+async function sendMetaEvent(event, { livemode, timeoutMs = 8000 } = {}) {
   const targets = metaTargets();
   if (!targets.length) return "skipped";
   const testCode = env("META_TEST_EVENT_CODE");
-  if (!order.livemode && !testCode) return "skipped_test";
-  if (!order.eventId) return "skipped_no_event_id";
-  const event = purchaseEvent(order);
+  if (!livemode && !testCode) return "skipped_test";
+  if (!event.event_id) return "skipped_no_event_id";
   if (!event.user_data.fbp && !event.user_data.fbc) return "skipped_no_ids";
 
-  let ok = 0;
-  for (const { id, token } of targets) {
-    const body = { data: [event], access_token: token };
-    if (testCode) body.test_event_code = testCode;
-    try {
-      const r = await fetch(`https://graph.facebook.com/${graphVersion()}/${id}/events`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (r.ok) ok++;
-      else console.error("[meta] falha no pixel", id, r.status, (await r.text()).slice(0, 200));
-    } catch (e) {
-      console.error("[meta] erro no pixel", id, e.message);
-    }
-  }
+  const results = await Promise.all(
+    targets.map(async ({ id, token }) => {
+      const body = { data: [event], access_token: token };
+      if (testCode) body.test_event_code = testCode;
+      try {
+        const r = await fetch(`https://graph.facebook.com/${graphVersion()}/${id}/events`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (r.ok) return true;
+        console.error("[meta] falha no pixel", id, event.event_name, r.status, (await r.text()).slice(0, 200));
+      } catch (e) {
+        console.error("[meta] erro no pixel", id, event.event_name, e.message);
+      }
+      return false;
+    })
+  );
+  const ok = results.filter(Boolean).length;
   if (ok === targets.length) return "sent";
   return ok ? "partial" : "failed";
 }
 
-module.exports = { sendMetaPurchase, purchaseEvent, metaTargets };
+// Falha aqui nunca bloqueia a entrega: só registra o motivo.
+async function sendMetaPurchase(order) {
+  return sendMetaEvent(purchaseEvent(order), { livemode: order.livemode });
+}
+
+async function sendMetaInitiateCheckout(p) {
+  return sendMetaEvent(initiateCheckoutEvent(p), { livemode: p.livemode, timeoutMs: 2500 });
+}
+
+module.exports = { sendMetaPurchase, sendMetaInitiateCheckout, purchaseEvent, initiateCheckoutEvent, metaTargets };

@@ -259,15 +259,17 @@
         $("bump-price").textContent = "+ " + ECS.money(cfg.products.bump.amount);
         $("bump").checked = false; // order bump sempre desmarcado por padrão
         renderSummary();
-        ECS.track(
-          "InitiateCheckout",
-          { value: cfg.products.main.amount / 100, currency: "USD", content_ids: [cfg.products.main.sku], content_type: "product", num_items: 1 },
-          !cfg.testMode
-        );
 
         var stripe = Stripe(cfg.publishableKey, { locale: "es" });
         var secret = ECS.api("/api/checkout-session", { method: "POST", body: { bump: false, tracking: tracking, testLocation: cfg.testMode ? (new URLSearchParams(location.search).get("test_location") || "").toUpperCase() || undefined : undefined } }).then(function (j) {
           state.sessionId = j.sessionId;
+          // Mesmo eventId do envio pelo servidor: o Meta junta os dois e conta um só.
+          ECS.track(
+            "InitiateCheckout",
+            { value: cfg.products.main.amount / 100, currency: "USD", content_ids: [cfg.products.main.sku], content_type: "product", num_items: 1 },
+            !cfg.testMode,
+            j.icEventId
+          );
           return j.clientSecret;
         });
         var checkout = stripe.initCheckoutElementsSdk({

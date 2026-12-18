@@ -97,13 +97,14 @@
 
   // Evento padrão do Meta Pixel. Em modo de teste (Stripe test) só envia com ?pixel_test=1.
   // Nunca envia e-mail ou outros dados pessoais: só valor, moeda e o código do produto.
-  function track(name, data, livemode) {
+  function track(name, data, livemode, eventId) {
     if (livemode === false && !pixelTestEnabled()) {
       console.info("[ecs] " + name + " (modo teste, não enviado):", data);
       return false;
     }
     if (typeof w.fbq !== "function") return false;
-    w.fbq("track", name, data);
+    if (eventId) w.fbq("track", name, data, { eventID: eventId });
+    else w.fbq("track", name, data);
     return true;
   }
 
