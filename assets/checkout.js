@@ -289,7 +289,9 @@
           $("currency-selector").hidden = false;
           checkout.createCurrencySelectorElement().mount("#currency-selector");
         }
-        checkout.createPaymentElement().mount("#payment-element");
+        // Nome do titular sempre visível: ajuda o banco e o antifraude da Stripe a aprovar.
+        // País (e CEP quando o banco usa, ex.: EUA) continuam no modo automático da Stripe.
+        checkout.createPaymentElement({ fields: { billingDetails: { name: "always" } } }).mount("#payment-element");
         return checkout.loadActions();
       })
       .then(function (res) {
