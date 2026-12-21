@@ -203,6 +203,41 @@
       });
   }
 
+  function trackPaymentInfo() {
+    if (state.paymentInfoSent) return;
+    // Uma vez por visita: o comprador tentou pagar (o Purchase só vem com o pagamento confirmado).
+    state.paymentInfoSent = true;
+    var p = state.cfg.products;
+    var ids = [p.main.sku].concat(state.bump ? [p.bump.sku] : []);
+    ECS.track(
+      "AddPaymentInfo",
+      { value: (p.main.amount + (state.bump ? p.bump.amount : 0)) / 100, currency: "USD", content_ids: ids, content_type: "product", num_items: ids.length },
+      !state.cfg.testMode
+    );
+  }
+
+  // Apple Pay / Google Pay: a carteira confirma o pagamento e já envia o e-mail do comprador.
+  // Se ele digitou um e-mail válido na página, esse é o que vale para o acesso.
+  function onExpressConfirm(event) {
+    showError("");
+    if (!state.actions) return;
+    trackPaymentInfo();
+    var email = $("email").value.trim();
+    var pre = validEmail(email) && email !== state.sentEmail ? state.actions.updateEmail(email) : null;
+    if (validEmail(email)) state.sentEmail = email;
+    Promise.resolve(pre)
+      .then(function (r) {
+        if (r && r.type === "error") throw new Error(r.error.message);
+        return state.actions.confirm({ expressCheckoutConfirmEvent: event });
+      })
+      .then(function (r) {
+        if (r && r.type === "error") throw r.error;
+      })
+      .catch(function (err) {
+        showError(friendlyError(err, "No pudimos completar el pago con tu billetera. Inténtalo de nuevo o paga con tarjeta."));
+      });
+  }
+
   function submit(e) {
     e.preventDefault();
     showError("");
@@ -215,17 +250,7 @@
     }
     emailEl.removeAttribute("aria-invalid");
     if (!state.actions) return;
-    if (!state.paymentInfoSent) {
-      // Uma vez por visita: o comprador tentou pagar (o Purchase só vem com o pagamento confirmado).
-      state.paymentInfoSent = true;
-      var p = state.cfg.products;
-      var ids = [p.main.sku].concat(state.bump ? [p.bump.sku] : []);
-      ECS.track(
-        "AddPaymentInfo",
-        { value: (p.main.amount + (state.bump ? p.bump.amount : 0)) / 100, currency: "USD", content_ids: ids, content_type: "product", num_items: ids.length },
-        !state.cfg.testMode
-      );
-    }
+    trackPaymentInfo();
     state.busy = true;
     setPay("Procesando pago…", false, true);
     Promise.resolve(state.actions.updateEmail(email))
@@ -291,6 +316,18 @@
         }
         // Nome do titular sempre visível: ajuda o banco e o antifraude da Stripe a aprovar.
         // País (e CEP quando o banco usa, ex.: EUA) continuam no modo automático da Stripe.
+        // Botões de carteira no topo. Só aparecem se o aparelho tiver Apple Pay ou Google Pay.
+        var express = checkout.createExpressCheckoutElement({
+          paymentMethods: { applePay: "auto", googlePay: "auto", link: "never", paypal: "never", amazonPay: "never", klarna: "never" },
+          buttonType: { applePay: "buy", googlePay: "buy" },
+          buttonHeight: 48,
+        });
+        express.on("ready", function (ev) {
+          var pm = (ev && ev.availablePaymentMethods) || {};
+          $("express-wrap").hidden = !(pm.applePay || pm.googlePay);
+        });
+        express.on("confirm", onExpressConfirm);
+        express.mount("#express-checkout");
         checkout.createPaymentElement({ fields: { billingDetails: { name: "always" } } }).mount("#payment-element");
         return checkout.loadActions();
       })

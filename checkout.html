@@ -82,6 +82,9 @@ kwaiq.page();
           .pay-panel[hidden]{display:none}
           .cash-box{text-align:center}
           .cash-box .btn{display:block;text-decoration:none}
+          .express-sep{display:flex;align-items:center;gap:10px;margin:14px 0 12px;font-size:.82rem;opacity:.75}
+          .express-sep::before,.express-sep::after{content:"";flex:1;border-top:1px solid rgba(255,255,255,.18)}
+          #express-wrap[hidden]{display:none}
           .cash-sep{margin:18px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.12)}
         </style>
         <div class="pay-tabs" role="tablist" aria-label="Forma de pago">
@@ -90,6 +93,10 @@ kwaiq.page();
         </div>
         <div class="pay-panel" id="panel-card" role="tabpanel" aria-labelledby="tab-card">
         <div id="currency-selector" hidden style="margin-bottom:12px"></div>
+        <div id="express-wrap" hidden>
+          <div id="express-checkout"></div>
+          <div class="express-sep">o paga con tarjeta</div>
+        </div>
         <div id="payment-element" aria-live="polite"></div>
         <p class="consent">Al pagar, aceptas que tu tarjeta quede guardada de forma segura por Stripe para que, si lo deseas, puedas añadir una oferta adicional con un clic en la página siguiente. Ningún cargo adicional se realiza sin tu confirmación expresa.</p>
         <div id="error" class="error" role="alert"></div>
